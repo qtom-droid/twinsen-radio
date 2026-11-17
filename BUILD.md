@@ -267,6 +267,8 @@ drive), `st` (station id) and `e`, the kind of event:
 | `okladka-pobranie` | the cover's picture downloaded by us: `url`, `ms`, `wynik` `jest`/`brak`/`blad`, `http`, `bajty` |
 | `obrazek` | a remote picture the session itself loads (a station logo from the network) failed, or came on a retry |
 | `prowadzacy` | presenters taking turns on the dashboard: the three lines pushed once a turn (2 s by default), in place of a full `wyslano` |
+| `ramowka` | a programme guide fetched: `pozycji`, `od`/`do`; on failure `blad` and `proba` (tried again after 15 s, 30 s, 1, 2, 5, then every 10 min) |
+| `ramowka-dysk` | RNŚ's guide read from the copy kept on disk, before the network answers: `pozycji`, `wiekMin` |
 | `jakosc`, `net`, `blad` | codec, network, player errors |
 | `stan` | the whole playback state in one line — see below |
 | `srodowisko` | once per run: app standby bucket, battery-optimisation exemption, available audio outputs |

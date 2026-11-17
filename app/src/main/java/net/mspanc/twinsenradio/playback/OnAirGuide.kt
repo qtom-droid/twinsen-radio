@@ -6,6 +6,8 @@ import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.mspanc.twinsenradio.data.StationRepository
@@ -69,6 +71,8 @@ class OnAirGuide(
     private class Source(
         val url: String,
         val refreshMs: Long,
+        /** Whether the last good answer is kept on disk - see [fromDisk]. */
+        val keep: Boolean,
         val read: (body: String, now: LocalDateTime) -> List<OnAirSlot>
     )
 
@@ -76,7 +80,11 @@ class OnAirGuide(
 
     private val fetched = HashMap<String, Fetched>()
     private var fetching: String? = null
-    private var lastAttemptMs = 0L
+
+    /** Failed fetches in a row, and when the next one may go - see [RETRY_STEPS_MS]. */
+    private var failures = 0
+    private var retryAtMs = 0L
+    private var retryJob: Job? = null
     private val photosLoading = HashSet<String>()
     private var lastTraced: String? = null
 
@@ -113,15 +121,34 @@ class OnAirGuide(
     /** A new station - the next answer is traced even if it reads the same. */
     fun reset() {
         lastTraced = null
+        failures = 0
+        retryAtMs = 0L
+        retryJob?.cancel()
     }
 
+    /**
+     * Fetches [stationId]'s guide, starting from the copy on disk when there is
+     * nothing in memory.
+     *
+     * 17.11.2026: RNS started at 19:28 in an underground car park, the guide's
+     * address did not resolve, and the next try was allowed only ten minutes
+     * later - "Wagle" showed up at 19:38, half way through a song, with a guide
+     * that had been read fine that morning. So the last good guide is kept on
+     * disk (ten days of it - an evening-old copy is as good as a fresh one),
+     * and a failure is tried again within seconds, then less and less often.
+     * A failure is not an answer: nothing is replaced by it.
+     */
     private fun fetch(stationId: String, source: Source) {
         if (fetching != null) return
-        // A failed fetch is not retried on every minute tick.
-        if (SystemClock.elapsedRealtime() - lastAttemptMs < RETRY_MS && fetched[stationId] == null) return
+        if (SystemClock.elapsedRealtime() < retryAtMs) return
         fetching = stationId
-        lastAttemptMs = SystemClock.elapsedRealtime()
         scope.launch {
+            if (source.keep && fetched[stationId] == null) {
+                withContext(Dispatchers.IO) { fromDisk(stationId, source) }?.let { known ->
+                    fetched[stationId] = known
+                    onChange()
+                }
+            }
             val body = withContext(Dispatchers.IO) { download(source.url)?.toString(Charsets.UTF_8) }
             val slots = body?.let { runCatching { source.read(it, LocalDateTime.now()) }.getOrNull() }.orEmpty()
             fetching = null
@@ -130,11 +157,69 @@ class OnAirGuide(
                 put("pozycji", slots.size)
                 put("od", slots.firstOrNull()?.start?.toString())
                 put("do", slots.lastOrNull()?.start?.toString())
+                if (body == null) put("blad", true)
+                if (slots.isEmpty()) put("proba", failures + 1)
             }
-            if (slots.isEmpty()) return@launch
+            if (slots.isEmpty()) {
+                retryLater()
+                return@launch
+            }
+            failures = 0
+            retryAtMs = 0L
             fetched[stationId] = Fetched(slots, SystemClock.elapsedRealtime())
+            if (source.keep && body != null) withContext(Dispatchers.IO) { toDisk(stationId, body) }
             onChange()
         }
+    }
+
+    /**
+     * Asks again after the next of [RETRY_STEPS_MS]. [onChange] redraws the
+     * dashboard, and the redraw asks [current], which fetches - so the retry
+     * does not wait for the next minute tick, or for a tick that never comes
+     * when no clock is shown.
+     */
+    private fun retryLater() {
+        val wait = RETRY_STEPS_MS[failures.coerceAtMost(RETRY_STEPS_MS.size - 1)]
+        failures++
+        retryAtMs = SystemClock.elapsedRealtime() + wait
+        retryJob?.cancel()
+        retryJob = scope.launch {
+            delay(wait + 50)
+            onChange()
+        }
+    }
+
+    private fun diskFile(stationId: String) = File(context.filesDir, "guide/$stationId.txt")
+
+    /**
+     * The guide as last read, aged by how long ago that was, so it is fetched
+     * again as soon as it is due - but shown meanwhile.
+     */
+    private fun fromDisk(stationId: String, source: Source): Fetched? = runCatching {
+        val file = diskFile(stationId)
+        if (!file.isFile) return@runCatching null
+        val slots = source.read(file.readText(Charsets.UTF_8), LocalDateTime.now())
+        if (slots.isEmpty()) return@runCatching null
+        val ageMs = (System.currentTimeMillis() - file.lastModified()).coerceAtLeast(0L)
+        Trace.write("ramowka-dysk") {
+            put("st", stationId)
+            put("pozycji", slots.size)
+            put("wiekMin", ageMs / 60_000L)
+        }
+        Fetched(slots, SystemClock.elapsedRealtime() - ageMs)
+    }.onFailure { Log.w(TAG, "ramowka z dysku: ${it.message}") }.getOrNull()
+
+    private fun toDisk(stationId: String, body: String) {
+        runCatching {
+            val file = diskFile(stationId)
+            file.parentFile?.mkdirs()
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(body, Charsets.UTF_8)
+            if (!tmp.renameTo(file)) {
+                file.delete()
+                tmp.renameTo(file)
+            }
+        }.onFailure { Log.w(TAG, "ramowka na dysk: ${it.message}") }
     }
 
     /**
@@ -196,10 +281,11 @@ class OnAirGuide(
     }
 
     private fun forStation(stationId: String): Source? = when (stationId) {
-        "rns" -> Source("https://nowyswiat.online/ramowka", GUIDE_REFRESH_MS) { body, now ->
+        "rns" -> Source("https://nowyswiat.online/ramowka", GUIDE_REFRESH_MS, keep = true) { body, now ->
             ProgrammeGuidePage.parse(body, "https://nowyswiat.online/", now.toLocalDate())
         }
-        "r357" -> Source("https://stream.radio357.pl/now/playing.json", NOW_REFRESH_MS) { body, now ->
+        // Only the programme on air, good for minutes: not worth keeping.
+        "r357" -> Source("https://stream.radio357.pl/now/playing.json", NOW_REFRESH_MS, keep = false) { body, now ->
             R357NowPlaying.parse(body, now)
         }
         else -> null
@@ -219,8 +305,12 @@ class OnAirGuide(
          */
         private const val NOW_REFRESH_MS = 5 * 60_000L
 
-        /** How soon a fetch that failed may be tried again. */
-        private const val RETRY_MS = 10 * 60_000L
+        /**
+         * How soon a fetch that failed is tried again, one step per failure in
+         * a row, the last one repeating. Weak signal comes and goes within
+         * seconds; a guide that is down for longer is not worth hammering.
+         */
+        private val RETRY_STEPS_MS = longArrayOf(15_000, 30_000, 60_000, 120_000, 300_000, 600_000)
     }
 }
 

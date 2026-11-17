@@ -889,3 +889,35 @@ force-stop.
 metadata carried the cover on the phone, the car was not there.
 `PatientBitmapLoader`'s retry has not been seen to fire: nothing remote failed
 during the test.
+
+## 10. An evening of "Wagle" with no titles (17.11.2026)
+
+The user drove 19:28-20:49 on RNŚ and saw neither titles nor covers, while
+Shazam named every song (Letieres Leite, Àbáse, Aquarian Dream). The trace
+(`trace-20261117-192757.jsonl` and its logcat copy) shows three separate
+things.
+
+**RNŚ named nothing.** `oZeta/stat` answered
+`{"title":"Radio Nowy Świat","artist":"Pion i poziom!","source":"currenttxt"}`
+the whole evening, and the stream's ICY said the same
+(`StreamTitle='Radio Nowy Świat - Pion i poziom!'`, `zgodne: true`). Still so
+at 20:50 by curl, two caches behind the address (`ts` 1794945003 and a stale
+1794566316). An author's programme played from outside the playout system
+leaves no title to read; Shazam listens to the sound, which is another
+mechanism altogether. With no track the dashboard showed the gap layout,
+"Fisz" / "Wagle", as designed.
+
+**The guide came 10 minutes late.** At 19:28:12, starting in the car park,
+`nowyswiat.online` did not resolve (`ramowka pozycji 0`), and a failed fetch
+was allowed again only after `RETRY_MS` = 10 min: "Wagle" appeared at 19:38,
+mid-song. The guide had been read fine that morning, but it lived in memory
+only. Now the last good guide is kept on disk (`filesDir/guide/rns.txt`, trace
+`ramowka-dysk`) and shown at once, and a failure is retried after 15 s, 30 s,
+1, 2, 5 and then every 10 min (`ramowka` with `blad`, `proba`).
+
+**Three pauses were another app taking the audio.** 19:42:29, 20:08:41 and
+20:35:52: `stan gra=false skad=utrata-focusu`, i.e. a permanent loss of audio
+focus - the Shazam screenshots are from 19:41 and 20:04. Paused, the dashboard
+shows the "Nie gra" look, slogan included, until play is pressed (20:01:01,
+20:26:31). 20:00-20:05 the slogan stood in for the programme because of the
+news window (`news_minutes`, `audycja serwis: true`), as set.
