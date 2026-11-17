@@ -48,205 +48,354 @@
                         style="@style/SectionNote"
                         android:text="@string/opt_lines_intro" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineTop"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                    <!-- Gdy leci utwor: kazdy wiersz we wlasnej ramce, oba czlony razem. -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/StateFrame">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineTop"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:orientation="vertical"
+                            android:padding="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineTop2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                            <TextView
+                                style="@style/StateHeader"
+                                android:text="@string/opt_state_playing" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineTop2"
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="4dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblLineTop"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/noteLineTop"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineTop"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineTop"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineTop2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineTop2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblLineMiddle"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/noteLineMiddle"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineMiddle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineMiddle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineMiddle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineMiddle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblLineBottom"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/noteLineBottom"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineBottom"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineBottom"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineBottom2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineBottom2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Gdy nie leci utwor - reklama, stacja mowiaca o sobie, cisza. -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/StateFrame">
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:orientation="vertical"
+                            android:padding="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineMiddle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                            <TextView
+                                style="@style/StateHeader"
+                                android:text="@string/opt_state_idle" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineMiddle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            <TextView
+                                style="@style/SectionNote"
+                                android:layout_marginBottom="6dp"
+                                android:text="@string/opt_lines_idle_intro" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineMiddle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="4dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineMiddle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineBottom"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                    <TextView
+                                        android:id="@+id/lblLineTopIdle"
+                                        style="@style/LineTitle" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineBottom"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/noteLineTopIdle"
+                                        style="@style/SettingNote" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineBottom2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineTopIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineBottom2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineTopIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
 
-                    <View style="@style/SectionDivider" />
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineTopIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
 
-                    <!--
-                        Drugi zestaw: te same trzy wiersze, ale na czas, gdy zaden
-                        utwor nie leci - reklama, stacja mowiaca o sobie, cisza.
-                    -->
-                    <TextView
-                        style="@style/SectionHeader"
-                        android:text="@string/opt_sec_lines_idle" />
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineTopIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
 
-                    <TextView
-                        style="@style/SectionNote"
-                        android:text="@string/opt_lines_idle_intro" />
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineTopIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineTopIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/lblLineMiddleIdle"
+                                        style="@style/LineTitle" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineTopIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                    <TextView
+                                        android:id="@+id/noteLineMiddleIdle"
+                                        style="@style/SettingNote" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineTopIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineMiddleIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineMiddleIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineMiddleIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineMiddleIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineMiddleIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineMiddleIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineMiddleIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineMiddleIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineBottomIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineBottomIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/lblLineBottomIdle"
+                                        style="@style/LineTitle" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilLineBottomIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                    <TextView
+                                        android:id="@+id/noteLineBottomIdle"
+                                        style="@style/SettingNote" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddLineBottomIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineBottomIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineBottomIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilLineBottomIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddLineBottomIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -318,197 +467,350 @@
                         style="@style/SectionNote"
                         android:text="@string/opt_phone_intro" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneTop"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                    <!-- Gdy leci utwor: kazdy wiersz we wlasnej ramce, oba czlony razem. -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/StateFrame">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneTop"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:orientation="vertical"
+                            android:padding="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneTop2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                            <TextView
+                                style="@style/StateHeader"
+                                android:text="@string/opt_state_playing" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneTop2"
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="4dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblPhoneTop"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/notePhoneTop"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneTop"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneTop"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneTop2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneTop2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblPhoneMiddle"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/notePhoneMiddle"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneMiddle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneMiddle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneMiddle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneMiddle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
+
+                                    <TextView
+                                        android:id="@+id/lblPhoneBottom"
+                                        style="@style/LineTitle" />
+
+                                    <TextView
+                                        android:id="@+id/notePhoneBottom"
+                                        style="@style/SettingNote" />
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneBottom"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneBottom"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneBottom2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneBottom2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Gdy nie leci utwor - reklama, stacja mowiaca o sobie, cisza. -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/StateFrame">
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:orientation="vertical"
+                            android:padding="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneMiddle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                            <TextView
+                                style="@style/StateHeader"
+                                android:text="@string/opt_state_idle" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneMiddle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="4dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneMiddle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneMiddle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/lblPhoneTopIdle"
+                                        style="@style/LineTitle" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneBottom"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                    <TextView
+                                        android:id="@+id/notePhoneTopIdle"
+                                        style="@style/SettingNote" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneBottom"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneTopIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneBottom2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneTopIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneBottom2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneTopIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
 
-                    <View style="@style/SectionDivider" />
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneTopIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
 
-                    <TextView
-                        style="@style/SectionHeader"
-                        android:text="@string/opt_sec_phone_idle" />
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneTopIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneTopIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/lblPhoneMiddleIdle"
+                                        style="@style/LineTitle" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneTopIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                    <TextView
+                                        android:id="@+id/notePhoneMiddleIdle"
+                                        style="@style/SettingNote" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneTopIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneMiddleIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneMiddleIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneMiddleIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneMiddleIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneMiddleIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneMiddleIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneMiddleIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneMiddleIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            <com.google.android.material.card.MaterialCardView
+                                style="@style/LineFrame"
+                                android:layout_marginTop="10dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneBottomIdle"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="vertical"
+                                    android:padding="12dp">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneBottomIdle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <TextView
+                                        android:id="@+id/lblPhoneBottomIdle"
+                                        style="@style/LineTitle" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilPhoneBottomIdle2"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:hint="@string/opt_line_second">
+                                    <TextView
+                                        android:id="@+id/notePhoneBottomIdle"
+                                        style="@style/SettingNote" />
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/ddPhoneBottomIdle2"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:editable="false"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneBottomIdle"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:hint="@string/opt_line_first">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneBottomIdle"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+
+                                    <com.google.android.material.textfield.TextInputLayout
+                                        android:id="@+id/tilPhoneBottomIdle2"
+                                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:hint="@string/opt_line_second">
+
+                                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                            android:id="@+id/ddPhoneBottomIdle2"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="wrap_content"
+                                            android:editable="false"
+                                            android:inputType="none" />
+                                    </com.google.android.material.textfield.TextInputLayout>
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"

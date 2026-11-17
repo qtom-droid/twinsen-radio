@@ -4,11 +4,11 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Filter
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 import net.mspanc.twinsenradio.R
 import net.mspanc.twinsenradio.data.ArtContent
@@ -51,12 +51,12 @@ class SettingsActivity : AppCompatActivity() {
         // Labels and hints come from the Line enum, so the row descriptions
         // aren't duplicated in two places.
         b.swEnrich.isChecked = prefs.enrichWithYear
-        bindPair(b.tilLineTop, b.ddLineTop, b.ddLineTop2, Line.TOP, LineContent.WHEN_PLAYING, prefs.lineTop, prefs.lineTop2)
-        bindPair(b.tilLineMiddle, b.ddLineMiddle, b.ddLineMiddle2, Line.MIDDLE, LineContent.WHEN_PLAYING, prefs.lineMiddle, prefs.lineMiddle2)
-        bindPair(b.tilLineBottom, b.ddLineBottom, b.ddLineBottom2, Line.BOTTOM, LineContent.WHEN_PLAYING, prefs.lineBottom, prefs.lineBottom2)
-        bindPair(b.tilLineTopIdle, b.ddLineTopIdle, b.ddLineTopIdle2, Line.TOP, LineContent.WHEN_IDLE, prefs.lineTopIdle, prefs.lineTopIdle2)
-        bindPair(b.tilLineMiddleIdle, b.ddLineMiddleIdle, b.ddLineMiddleIdle2, Line.MIDDLE, LineContent.WHEN_IDLE, prefs.lineMiddleIdle, prefs.lineMiddleIdle2)
-        bindPair(b.tilLineBottomIdle, b.ddLineBottomIdle, b.ddLineBottomIdle2, Line.BOTTOM, LineContent.WHEN_IDLE, prefs.lineBottomIdle, prefs.lineBottomIdle2)
+        bindPair(b.lblLineTop, b.noteLineTop, b.ddLineTop, b.ddLineTop2, Line.TOP, LineContent.WHEN_PLAYING, prefs.lineTop, prefs.lineTop2)
+        bindPair(b.lblLineMiddle, b.noteLineMiddle, b.ddLineMiddle, b.ddLineMiddle2, Line.MIDDLE, LineContent.WHEN_PLAYING, prefs.lineMiddle, prefs.lineMiddle2)
+        bindPair(b.lblLineBottom, b.noteLineBottom, b.ddLineBottom, b.ddLineBottom2, Line.BOTTOM, LineContent.WHEN_PLAYING, prefs.lineBottom, prefs.lineBottom2)
+        bindPair(b.lblLineTopIdle, b.noteLineTopIdle, b.ddLineTopIdle, b.ddLineTopIdle2, Line.TOP, LineContent.WHEN_IDLE, prefs.lineTopIdle, prefs.lineTopIdle2)
+        bindPair(b.lblLineMiddleIdle, b.noteLineMiddleIdle, b.ddLineMiddleIdle, b.ddLineMiddleIdle2, Line.MIDDLE, LineContent.WHEN_IDLE, prefs.lineMiddleIdle, prefs.lineMiddleIdle2)
+        bindPair(b.lblLineBottomIdle, b.noteLineBottomIdle, b.ddLineBottomIdle, b.ddLineBottomIdle2, Line.BOTTOM, LineContent.WHEN_IDLE, prefs.lineBottomIdle, prefs.lineBottomIdle2)
         bind(b.ddHostsCar, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatCar, HostsFormat.INITIALS).ordinal) {
             updateHostsRotateEnabled()
         }
@@ -64,12 +64,12 @@ class SettingsActivity : AppCompatActivity() {
 
         // --- the phone's playback screen -------------------------------------
         // Its own three lines, from the same entries - see PhoneLayout.
-        bindPair(b.tilPhoneTop, b.ddPhoneTop, b.ddPhoneTop2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_PLAYING, prefs.phoneTop, prefs.phoneTop2)
-        bindPair(b.tilPhoneMiddle, b.ddPhoneMiddle, b.ddPhoneMiddle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_PLAYING, prefs.phoneMiddle, prefs.phoneMiddle2)
-        bindPair(b.tilPhoneBottom, b.ddPhoneBottom, b.ddPhoneBottom2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_PLAYING, prefs.phoneBottom, prefs.phoneBottom2)
-        bindPair(b.tilPhoneTopIdle, b.ddPhoneTopIdle, b.ddPhoneTopIdle2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_IDLE, prefs.phoneTopIdle, prefs.phoneTopIdle2)
-        bindPair(b.tilPhoneMiddleIdle, b.ddPhoneMiddleIdle, b.ddPhoneMiddleIdle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_IDLE, prefs.phoneMiddleIdle, prefs.phoneMiddleIdle2)
-        bindPair(b.tilPhoneBottomIdle, b.ddPhoneBottomIdle, b.ddPhoneBottomIdle2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_IDLE, prefs.phoneBottomIdle, prefs.phoneBottomIdle2)
+        bindPair(b.lblPhoneTop, b.notePhoneTop, b.ddPhoneTop, b.ddPhoneTop2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_PLAYING, prefs.phoneTop, prefs.phoneTop2)
+        bindPair(b.lblPhoneMiddle, b.notePhoneMiddle, b.ddPhoneMiddle, b.ddPhoneMiddle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_PLAYING, prefs.phoneMiddle, prefs.phoneMiddle2)
+        bindPair(b.lblPhoneBottom, b.notePhoneBottom, b.ddPhoneBottom, b.ddPhoneBottom2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_PLAYING, prefs.phoneBottom, prefs.phoneBottom2)
+        bindPair(b.lblPhoneTopIdle, b.notePhoneTopIdle, b.ddPhoneTopIdle, b.ddPhoneTopIdle2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_IDLE, prefs.phoneTopIdle, prefs.phoneTopIdle2)
+        bindPair(b.lblPhoneMiddleIdle, b.notePhoneMiddleIdle, b.ddPhoneMiddleIdle, b.ddPhoneMiddleIdle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_IDLE, prefs.phoneMiddleIdle, prefs.phoneMiddleIdle2)
+        bindPair(b.lblPhoneBottomIdle, b.notePhoneBottomIdle, b.ddPhoneBottomIdle, b.ddPhoneBottomIdle2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_IDLE, prefs.phoneBottomIdle, prefs.phoneBottomIdle2)
         bind(b.ddHostsPhone, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatPhone, HostsFormat.FULL).ordinal) {
             updateHostsRotateEnabled()
         }
@@ -194,17 +194,24 @@ class SettingsActivity : AppCompatActivity() {
      * [net.mspanc.twinsenradio.playback.MetadataFactory] shows it once.
      */
     private fun bindPair(
-        layout: TextInputLayout,
+        title: TextView,
+        note: TextView,
         primary: MaterialAutoCompleteTextView,
         secondary: MaterialAutoCompleteTextView,
         line: Line,
         choices: List<LineContent>,
         selectedPrimary: Int,
         selectedSecondary: Int
-    ) = bindPair(layout, primary, secondary, line.label, line.hint, choices, selectedPrimary, selectedSecondary)
+    ) = bindPair(title, note, primary, secondary, line.label, line.hint, choices, selectedPrimary, selectedSecondary)
 
+    /**
+     * One line's frame: its name and what it is on the screen above the two
+     * fields, so the pair reads as one line (the hint used to sit between them
+     * and the two pairs ran into each other - user, 17.11.2026).
+     */
     private fun bindPair(
-        layout: TextInputLayout,
+        title: TextView,
+        note: TextView,
         primary: MaterialAutoCompleteTextView,
         secondary: MaterialAutoCompleteTextView,
         label: String,
@@ -213,9 +220,9 @@ class SettingsActivity : AppCompatActivity() {
         selectedPrimary: Int,
         selectedSecondary: Int
     ) {
-        layout.hint = label
-        layout.helperText = hint
-        layout.isHelperTextEnabled = true
+        title.text = label
+        note.text = hint
+        note.visibility = if (hint.isBlank()) View.GONE else View.VISIBLE
         // A retired composite is unfolded here exactly as it is when the
         // service reads it, so the screen shows what the car shows. Without
         // this the picker would fail to find it, quietly fall back to the first
