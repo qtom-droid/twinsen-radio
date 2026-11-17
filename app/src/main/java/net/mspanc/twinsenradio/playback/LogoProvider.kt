@@ -95,7 +95,7 @@ class LogoProvider : ContentProvider() {
         // directory - there's nothing to render, just hand it back.
         if (uri.pathSegments.firstOrNull() == "custom") {
             val path = uri.getQueryParameter(PARAM_PATH) ?: return@runCatching null
-            return@runCatching File(path).takeIf { it.exists() }
+            return@runCatching servable(context, File(path))
         }
         if (uri.pathSegments.firstOrNull() == "muted") return@runCatching renderMuted(context, uri)
         val resId = uri.getQueryParameter(PARAM_VERSION)?.toIntOrNull()
@@ -109,6 +109,31 @@ class LogoProvider : ContentProvider() {
         file
     }.onFailure { Log.w(TAG, "nie udalo sie przygotowac logo dla $uri: ${it.message}") }
         .getOrNull()
+
+    /**
+     * [file], if it lies in one of the directories that hold pictures - and
+     * nothing otherwise.
+     *
+     * The provider is exported (Android Auto must read it) and the path comes
+     * from the address, so whoever builds the address chooses the file. Before
+     * this check any app on the phone could have asked for
+     * `custom/x?p=/data/user/0/net.mspanc.twinsenradio/shared_prefs/twinsen_radio.xml`
+     * and been handed the settings. Canonical paths, so `..` cannot climb out.
+     */
+    private fun servable(context: Context, file: File): File? {
+        val target = file.canonicalFile
+        val allowed = listOf(
+            File(context.filesDir, "logo-custom"),
+            File(context.filesDir, "onair"),
+            File(context.filesDir, "standby"),
+            File(context.cacheDir, "covers")
+        ).map { it.canonicalFile }
+        if (allowed.none { target.parentFile == it }) {
+            Log.w(TAG, "odmowa: ${file.path} nie lezy w zadnym katalogu z obrazkami")
+            return null
+        }
+        return target.takeIf { it.isFile }
+    }
 
     private fun resourceBitmap(context: Context, resId: Int): Bitmap? {
         val drawable = ContextCompat.getDrawable(context, resId) ?: return null
