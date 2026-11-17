@@ -150,10 +150,12 @@ default.
    Once one wins, make it the default and drop the list. Presenters are off
    by default and are no longer clipped by us — only the HDU cuts them.
 8. **Presenters' format on the AID (17.11.2026)** — Options → "Prowadzący na
-   desce": initials with several names (default), or one name every 2 s.
-   Neither seen in the car yet, and the 2-second pushes only run with a head
-   unit attached, so the bench cannot show them; does the AID redraw that
-   often without flicker? Formatting is unit-tested (`HostsTest`) on real
+   desce": initials with several names (default), or one name at a time.
+   Seen in the car the same day: the AID redraws every 2 s without a flicker,
+   the HDU now and then flickers - so the time of a turn is a setting of its
+   own, per screen ("Każda osoba na ekranie przez", 1-30 s, default 2). The
+   pushes only run with a head unit attached, so the bench cannot show them.
+   Formatting is unit-tested (`HostsTest`) on real
    RNŚ strings. The phone's playback screen now has its own three lines
    (Options → "Ekran telefonu"), defaults = the screen as it was with
    everything on — so the album shows there even if the car hides it.

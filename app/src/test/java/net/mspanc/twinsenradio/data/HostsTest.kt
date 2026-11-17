@@ -57,6 +57,16 @@ class HostsTest {
     }
 
     @Test
+    fun rotationFollowsTheChosenStep() {
+        assertEquals("Klaudiusz Szlezak,", Hosts.format(two, HostsFormat.ROTATE, 4_999, 5_000))
+        assertEquals("Weronika Wawrzkowicz", Hosts.format(two, HostsFormat.ROTATE, 5_000, 5_000))
+        assertEquals("Klaudiusz Szlezak,", Hosts.format(two, HostsFormat.ROTATE, 10_000, 5_000))
+        // The next redraw lands just past the next mark of that step.
+        assertEquals(1_020, Hosts.untilNextTurn(9_000, 5_000))
+        assertEquals(5_020, Hosts.untilNextTurn(10_000, 5_000))
+    }
+
+    @Test
     fun onlyRotationWithSeveralNamesChangesWithTime() {
         assertTrue(Hosts.rotates(two, HostsFormat.ROTATE))
         assertFalse(Hosts.rotates("Marcin Łukawski", HostsFormat.ROTATE))

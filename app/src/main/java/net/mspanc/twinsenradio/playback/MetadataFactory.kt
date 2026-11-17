@@ -381,7 +381,8 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
             onAir?.name ?: if (now?.isRealSong == true) "" else stationSaysLine(now)
         // Each screen its own way - see [HostsFormat]: the AID's middle line
         // holds a name and a half, the phone the whole list.
-        LineContent.HOSTS -> Hosts.format(onAir?.hosts.orEmpty(), hostsFormat(target), SystemClock.elapsedRealtime())
+        LineContent.HOSTS ->
+            Hosts.format(onAir?.hosts.orEmpty(), hostsFormat(target), SystemClock.elapsedRealtime(), hostsStepMs(target))
         // Empty without a track, not the slogan: a line set to "Tytul utworu"
         // repeated the slogan from "Slogan stacji" with nothing in the settings
         // to explain why (04.11.2026). What the station says has its own entry.
@@ -426,6 +427,11 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         return if (target == Target.CAR) p.hostsCar else p.hostsPhone
     }
 
+    private fun hostsStepMs(target: Target): Long {
+        val p = prefs.presentation
+        return if (target == Target.CAR) p.hostsCarStepMs else p.hostsPhoneStepMs
+    }
+
     /**
      * The phone's playback screen: its three lines, by its own layout - see
      * [net.mspanc.twinsenradio.data.PhoneLayout]. Assembled by the same
@@ -443,8 +449,9 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
     /**
      * Whether the dashboard's lines change on their own right now - presenters
      * taking turns ([HostsFormat.ROTATE]) - and so want pushing every
-     * [Hosts.ROTATE_MS]. Only with a head unit attached: the notification
-     * shade is no reason to send the session anything every two seconds.
+     * [net.mspanc.twinsenradio.data.Presentation.hostsCarStepMs]. Only with a
+     * head unit attached: the notification shade is no reason to send the
+     * session anything every few seconds.
      */
     fun carRotates(now: NowPlaying?, onAir: OnAir?): Boolean {
         if (prefs.diagnosticMode || !carAttached) return false

@@ -123,7 +123,7 @@ class NowPlayingActivity : AppCompatActivity() {
 
     /**
      * Redraws the lines when time alone changes them: presenters taking turns
-     * every two seconds, or a clock on the minute. The service's own minute
+     * every chosen number of seconds, or a clock on the minute. The service's own minute
      * tick says nothing to this screen when the car shows no clock, and the
      * phone's lines are chosen apart from the car's.
      */
@@ -131,7 +131,7 @@ class NowPlayingActivity : AppCompatActivity() {
         ticker.removeCallbacks(tick)
         if (!started) return
         val delay = if (metadata.phoneRotates(now, onAir)) {
-            Hosts.ROTATE_MS - SystemClock.elapsedRealtime() % Hosts.ROTATE_MS + 20
+            Hosts.untilNextTurn(SystemClock.elapsedRealtime(), prefs.presentation.hostsPhoneStepMs)
         } else {
             60_000L - System.currentTimeMillis() % 60_000L + 100
         }

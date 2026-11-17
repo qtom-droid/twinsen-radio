@@ -59,10 +59,11 @@ assembles them with the very `lineOf`/`lineText` the dashboard uses, so an
 entry means the same thing on both. What stays in the car is only what is
 about the AID's width: the second half's length budget, the programme
 joiner, and the presenters' format (`HostsFormat`, chosen per screen —
-initials or one name every two seconds for the AID's narrow middle line).
+initials or one name at a time for the AID's narrow middle line).
 The mini player under the list still follows the dashboard via `forPhone`.
-Presenters taking turns push the session every 2 s (`scheduleHostsTick`),
-only while a head unit is attached and the line actually rotates, and those
+Presenters taking turns push the session once a turn (`scheduleHostsTick`) —
+2 s unless the user chose otherwise, each screen with its own time — only
+while a head unit is attached and the line actually rotates, and those
 pushes go to the trace as the short `prowadzacy` event, not `wyslano`.
 
 **"Nie gra" has one look** — before play, paused, and silent for over a

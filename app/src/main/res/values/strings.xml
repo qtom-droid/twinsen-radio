@@ -91,10 +91,11 @@
     <string name="opt_lines_intro">Każdy wiersz może nieść dwie rzeczy, złączone kropką — drugi człon zostaw pusty, żeby wiersz był pojedynczy. Zmierzone w Passacie: Active Info Display pokazuje trzy wiersze, ekran centralny — pierwszy i trzeci. Wiersz środkowy widać wyłącznie na AID. Pola są wspólne, więc tego, co wstawisz w wiersz 1 lub 3, nie da się ukryć przed ekranem centralnym.</string>
     <string name="opt_lines_idle_intro">Reklama, zapowiedź stacji albo cisza — wtedy nie ma tytułu ani wykonawcy, więc te same trzy wiersze dostają osobny zestaw. Wybór jest ten sam co wyżej; wpis, który w tym stanie nie ma nic do powiedzenia, daje pusty wiersz.</string>
     <string name="opt_hosts_format_car">Prowadzący na desce</string>
-    <string name="opt_hosts_format_car_sub">Środkowy wiersz AID mieści jedno nazwisko z kawałkiem. Przy dwóch i więcej osobach można skrócić imiona do inicjałów albo pokazywać osoby po kolei, co 2 sekundy — wiersz nie umie się przewijać. Jedna osoba zawsze idzie w całości.</string>
+    <string name="opt_hosts_format_car_sub">Środkowy wiersz AID mieści jedno nazwisko z kawałkiem. Przy dwóch i więcej osobach można skrócić imiona do inicjałów albo pokazywać osoby po kolei, każdą przez wybrany czas — wiersz nie umie się przewijać. Jedna osoba zawsze idzie w całości.</string>
     <string name="opt_sec_phone">Ekran telefonu — „Teraz gra”, gdy leci utwór</string>
     <string name="opt_phone_intro">Trzy wiersze pod nazwą stacji na dużym ekranie odtwarzania w telefonie — ustawiane niezależnie od deski. Wpisy znaczą to samo co wyżej, tylko bez skracania pod szerokość AID.</string>
     <string name="opt_sec_phone_idle">Ekran telefonu, gdy nie leci utwór</string>
+    <string name="opt_hosts_rotate">Każda osoba na ekranie przez</string>
     <string name="opt_hosts_format_phone">Prowadzący na ekranie telefonu</string>
     <string name="opt_hosts_format_phone_sub">Te same możliwości co na desce, wybierane osobno.</string>
     <string name="opt_art_intro">Kwadrat obok opisu — na AID i na ekranie centralnym. Tak jak wiersze, ustawiany osobno dla grającego utworu i dla przerwy. Ekran odtwarzania w telefonie pokazuje to samo, zegar też; tylko powiadomienie zamiast zegara dostaje okładkę lub logo.</string>

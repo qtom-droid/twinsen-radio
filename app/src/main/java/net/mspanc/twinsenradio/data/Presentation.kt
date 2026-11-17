@@ -417,7 +417,10 @@ data class Presentation(
     val phone: PhoneLayout = PhoneLayout.DEFAULT,
     /** How the presenters are written on the dashboard, and on the phone. */
     val hostsCar: HostsFormat = HostsFormat.INITIALS,
-    val hostsPhone: HostsFormat = HostsFormat.FULL
+    val hostsPhone: HostsFormat = HostsFormat.FULL,
+    /** How long each presenter stays up when they take turns, per screen. */
+    val hostsCarStepMs: Long = Hosts.DEFAULT_STEP_MS,
+    val hostsPhoneStepMs: Long = Hosts.DEFAULT_STEP_MS
 ) {
     fun artFor(trackPlaying: Boolean): ArtContent = if (trackPlaying) artPlaying else artIdle
 

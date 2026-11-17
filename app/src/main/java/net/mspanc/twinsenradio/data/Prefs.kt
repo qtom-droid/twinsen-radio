@@ -247,6 +247,18 @@ class Prefs(context: Context) {
         get() = sp.getInt(KEY_HOSTS_FORMAT_PHONE, HostsFormat.FULL.ordinal)
         set(v) = sp.edit { putInt(KEY_HOSTS_FORMAT_PHONE, v) }
 
+    /**
+     * Seconds each presenter stays up in [HostsFormat.ROTATE], per screen.
+     * Stored as the value itself, so the list of choices can change.
+     */
+    var hostsRotateCarSeconds: Int
+        get() = sp.getInt(KEY_HOSTS_ROTATE_CAR, HOSTS_ROTATE_DEFAULT)
+        set(v) = sp.edit { putInt(KEY_HOSTS_ROTATE_CAR, v) }
+
+    var hostsRotatePhoneSeconds: Int
+        get() = sp.getInt(KEY_HOSTS_ROTATE_PHONE, HOSTS_ROTATE_DEFAULT)
+        set(v) = sp.edit { putInt(KEY_HOSTS_ROTATE_PHONE, v) }
+
     /** One stored line, with a retired composite unfolded - see LineContent.RETIRED. */
     private fun spec(primary: Int, secondary: Int): LineSpec =
         LineContent.expandedBy(LineContent.at(primary), LineContent.at(secondary))
@@ -279,7 +291,9 @@ class Prefs(context: Context) {
                 )
             ),
             hostsCar = HostsFormat.at(hostsFormatCar, HostsFormat.INITIALS),
-            hostsPhone = HostsFormat.at(hostsFormatPhone, HostsFormat.FULL)
+            hostsPhone = HostsFormat.at(hostsFormatPhone, HostsFormat.FULL),
+            hostsCarStepMs = hostsRotateCarSeconds.coerceAtLeast(1) * 1000L,
+            hostsPhoneStepMs = hostsRotatePhoneSeconds.coerceAtLeast(1) * 1000L
         )
 
     /** Background color of the clock drawn instead of cover art. */
@@ -708,6 +722,12 @@ class Prefs(context: Context) {
         const val KEY_HOSTS_JOIN = "hosts_join"
         const val KEY_HOSTS_FORMAT_CAR = "hosts_format_car"
         const val KEY_HOSTS_FORMAT_PHONE = "hosts_format_phone"
+        const val KEY_HOSTS_ROTATE_CAR = "hosts_rotate_car_seconds"
+        const val KEY_HOSTS_ROTATE_PHONE = "hosts_rotate_phone_seconds"
+        const val HOSTS_ROTATE_DEFAULT = 2
+
+        /** What the settings offer for [hostsRotateCarSeconds] and [hostsRotatePhoneSeconds]. */
+        val HOSTS_ROTATE_CHOICES = listOf(1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30)
         const val KEY_PHONE_TOP = "phone_line_top"
         const val KEY_PHONE_TOP_2 = "phone_line_top_2"
         const val KEY_PHONE_MIDDLE = "phone_line_middle"

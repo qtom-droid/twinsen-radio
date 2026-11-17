@@ -57,7 +57,10 @@ class SettingsActivity : AppCompatActivity() {
         bindPair(b.tilLineTopIdle, b.ddLineTopIdle, b.ddLineTopIdle2, Line.TOP, LineContent.WHEN_IDLE, prefs.lineTopIdle, prefs.lineTopIdle2)
         bindPair(b.tilLineMiddleIdle, b.ddLineMiddleIdle, b.ddLineMiddleIdle2, Line.MIDDLE, LineContent.WHEN_IDLE, prefs.lineMiddleIdle, prefs.lineMiddleIdle2)
         bindPair(b.tilLineBottomIdle, b.ddLineBottomIdle, b.ddLineBottomIdle2, Line.BOTTOM, LineContent.WHEN_IDLE, prefs.lineBottomIdle, prefs.lineBottomIdle2)
-        bind(b.ddHostsCar, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatCar, HostsFormat.INITIALS).ordinal)
+        bind(b.ddHostsCar, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatCar, HostsFormat.INITIALS).ordinal) {
+            updateHostsRotateEnabled()
+        }
+        bind(b.ddHostsRotateCar, Prefs.HOSTS_ROTATE_CHOICES.map { "$it s" }, rotateIndex(prefs.hostsRotateCarSeconds))
 
         // --- the phone's playback screen -------------------------------------
         // Its own three lines, from the same entries - see PhoneLayout.
@@ -67,7 +70,11 @@ class SettingsActivity : AppCompatActivity() {
         bindPair(b.tilPhoneTopIdle, b.ddPhoneTopIdle, b.ddPhoneTopIdle2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_IDLE, prefs.phoneTopIdle, prefs.phoneTopIdle2)
         bindPair(b.tilPhoneMiddleIdle, b.ddPhoneMiddleIdle, b.ddPhoneMiddleIdle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_IDLE, prefs.phoneMiddleIdle, prefs.phoneMiddleIdle2)
         bindPair(b.tilPhoneBottomIdle, b.ddPhoneBottomIdle, b.ddPhoneBottomIdle2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_IDLE, prefs.phoneBottomIdle, prefs.phoneBottomIdle2)
-        bind(b.ddHostsPhone, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatPhone, HostsFormat.FULL).ordinal)
+        bind(b.ddHostsPhone, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatPhone, HostsFormat.FULL).ordinal) {
+            updateHostsRotateEnabled()
+        }
+        bind(b.ddHostsRotatePhone, Prefs.HOSTS_ROTATE_CHOICES.map { "$it s" }, rotateIndex(prefs.hostsRotatePhoneSeconds))
+        updateHostsRotateEnabled()
         // The "· album" options' labels spell out whether they'll carry a year -
         // keep that in sync with the switch without losing what's already picked.
         b.swEnrich.setOnCheckedChangeListener { _, checked ->
@@ -294,6 +301,20 @@ class SettingsActivity : AppCompatActivity() {
     private fun pickArt(dropdown: MaterialAutoCompleteTextView): ArtContent =
         ArtContent.OFFERED.getOrElse(pick(dropdown)) { ArtContent.COVER }
 
+    private fun rotateIndex(seconds: Int) = Prefs.HOSTS_ROTATE_CHOICES.indexOf(seconds)
+        .takeIf { it >= 0 } ?: Prefs.HOSTS_ROTATE_CHOICES.indexOf(Prefs.HOSTS_ROTATE_DEFAULT)
+
+    /** The time of a turn matters only when the presenters take turns. */
+    private fun updateHostsRotateEnabled() {
+        listOf(
+            b.tilHostsRotateCar to (HostsFormat.at(pick(b.ddHostsCar)) == HostsFormat.ROTATE),
+            b.tilHostsRotatePhone to (HostsFormat.at(pick(b.ddHostsPhone)) == HostsFormat.ROTATE)
+        ).forEach { (til, on) ->
+            til.isEnabled = on
+            til.alpha = if (on) 1f else 0.4f
+        }
+    }
+
     /** The fixed time and the margin matter only to a mode that uses them. */
     private fun updateTrackEndOptionsEnabled() {
         val mode = TrackEnd.at(pick(b.ddTrackEnd))
@@ -369,6 +390,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs.lineMiddleIdle2 = pickLine(b.ddLineMiddleIdle2)
         prefs.lineBottomIdle2 = pickLine(b.ddLineBottomIdle2)
         prefs.hostsFormatCar = pick(b.ddHostsCar)
+        prefs.hostsRotateCarSeconds = Prefs.HOSTS_ROTATE_CHOICES[pick(b.ddHostsRotateCar)]
         prefs.enrichWithYear = b.swEnrich.isChecked
 
         prefs.phoneTop = pickLine(b.ddPhoneTop)
@@ -384,6 +406,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs.phoneBottomIdle = pickLine(b.ddPhoneBottomIdle)
         prefs.phoneBottomIdle2 = pickLine(b.ddPhoneBottomIdle2)
         prefs.hostsFormatPhone = pick(b.ddHostsPhone)
+        prefs.hostsRotatePhoneSeconds = Prefs.HOSTS_ROTATE_CHOICES[pick(b.ddHostsRotatePhone)]
 
         prefs.artPlaying = pickArt(b.ddArtPlaying).ordinal
         prefs.artIdle = pickArt(b.ddArtIdle).ordinal

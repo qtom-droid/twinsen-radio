@@ -290,6 +290,7 @@ class RadioService : MediaLibraryService() {
             Prefs.KEY_LINE_TOP_IDLE_2, Prefs.KEY_LINE_MIDDLE_IDLE_2, Prefs.KEY_LINE_BOTTOM_IDLE_2,
             Prefs.KEY_ART_PLAYING, Prefs.KEY_ART_IDLE, Prefs.KEY_CLOCK_BG,
             Prefs.KEY_CLOCK_FG, Prefs.KEY_ENRICH_ALBUM, Prefs.KEY_HOSTS_FORMAT_CAR,
+            Prefs.KEY_HOSTS_ROTATE_CAR,
             // The phone's own lines change nothing in the car, but whether the
             // programme guide is wanted at all depends on them too.
             Prefs.KEY_HOSTS_FORMAT_PHONE, in Prefs.PHONE_LINE_KEYS ->
@@ -2085,7 +2086,7 @@ class RadioService : MediaLibraryService() {
      * every push, so it stops by itself when the programme, the layout or the
      * head unit stops asking for it.
      *
-     * On the monotonic clock's two-second marks, the same ones
+     * On the monotonic clock's marks of the chosen step, the same ones
      * [net.mspanc.twinsenradio.data.Hosts.format] picks the name by, plus a
      * little so the push lands just inside the new turn rather than at its
      * very edge.
@@ -2094,8 +2095,9 @@ class RadioService : MediaLibraryService() {
         hostsTick?.let { clockHandler.removeCallbacks(it) }
         hostsTick = null
         if (!rotating) return
-        val step = net.mspanc.twinsenradio.data.Hosts.ROTATE_MS
-        val delay = step - SystemClock.elapsedRealtime() % step + 20
+        val delay = net.mspanc.twinsenradio.data.Hosts.untilNextTurn(
+            SystemClock.elapsedRealtime(), prefs.presentation.hostsCarStepMs
+        )
         val runnable = Runnable { refreshCurrentMetadata(force = true, why = WHY_HOSTS) }
         hostsTick = runnable
         clockHandler.postDelayed(runnable, delay)
