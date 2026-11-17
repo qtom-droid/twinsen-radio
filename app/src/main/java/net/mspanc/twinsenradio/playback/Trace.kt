@@ -43,8 +43,28 @@ object Trace {
      */
     private const val FILE_LIMIT_BYTES = 8L * 1024 * 1024
 
-    /** How much the whole directory may hold before the oldest runs are dropped. */
-    private const val DIR_LIMIT_BYTES = 32L * 1024 * 1024
+    /**
+     * How much the whole directory may hold before the oldest runs are dropped -
+     * the trace and the [LOGCAT] copies together. 32 MB of trace alone went back
+     * two months; the logcat copy is the bulkier one, and a week of it is what
+     * looking back at a drive needs.
+     */
+    private const val DIR_LIMIT_BYTES = 192L * 1024 * 1024
+
+    /**
+     * The app's own logcat, copied to a file next to the trace for the length of
+     * the run - `logcat-<same stamp>.txt`, rotated by logcat itself.
+     *
+     * Why: the phone's logcat buffer is a few megabytes for everything on it. On
+     * 17.11.2026 it reached back 80 minutes, and of our lines in that time only
+     * the most recent survived - the cover lookup that failed at 08:05 was gone
+     * an hour later. It also holds what the trace cannot: Media3's own warnings,
+     * a picture it could not load, a crash. An app may read its own lines
+     * without any permission, and logcat started from here is given only those.
+     */
+    private const val LOGCAT = "logcat"
+    private const val LOGCAT_ROTATE_KB = 4096
+    private const val LOGCAT_FILES = 4
 
     // A single thread, so lines land in the order they happened and no caller
     // ever waits on a disk write - not the main thread, and not the ExoPlayer
@@ -58,6 +78,13 @@ object Trace {
 
     @Volatile
     private var file: File? = null
+
+    /** The logcat copy of this run - see [LOGCAT]. */
+    @Volatile
+    private var logcat: Process? = null
+
+    @Volatile
+    private var logcatFile: File? = null
 
     @Volatile
     private var written = 0L
@@ -95,6 +122,7 @@ object Trace {
             written = f.length()
             capped = false
             Log.i(TAG, "slad zapisuje sie do ${f.absolutePath}")
+            startLogcat(File(dir, "$LOGCAT-${f.nameWithoutExtension.removePrefix("trace-")}.txt"))
             write("run") {
                 put("app", versionOf(context))
                 put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
@@ -108,15 +136,19 @@ object Trace {
         val f = file ?: return
         write("end") { put("bytes", written) }
         file = null
+        stopLogcat()
         Log.i(TAG, "slad zamkniety: ${f.name}, ${written / 1024} KB")
     }
 
     /** Deletes everything written so far. The switch in Options offers it. */
     fun clear(context: Context) {
         val open = file
+        val copy = logcatFile
         io.execute {
             runCatching {
-                dir(context).listFiles()?.forEach { if (it != open) it.delete() }
+                // The running copy's rotated parts go too; the part logcat is
+                // writing stays, or it would go on writing into nothing.
+                dir(context).listFiles()?.forEach { if (it != open && it != copy) it.delete() }
             }.onFailure { Log.w(TAG, "nie udalo sie wyczyscic sladu", it) }
         }
     }
@@ -161,6 +193,38 @@ object Trace {
                 written += line.length + 1
             }.onFailure { Log.w(TAG, "nie udalo sie dopisac do sladu", it) }
         }
+    }
+
+    /**
+     * Starts copying this process's logcat to [target].
+     *
+     * `--pid`, because the copy is of this run: the next one gets a file of its
+     * own. When the process dies the system takes the copier with it - it is in
+     * the app's process group - so nothing is left running behind.
+     */
+    private fun startLogcat(target: File) {
+        stopLogcat()
+        runCatching {
+            logcat = ProcessBuilder(
+                "logcat",
+                "-v", "threadtime", "-v", "year",
+                "--pid=${android.os.Process.myPid()}",
+                "-f", target.absolutePath,
+                "-r", LOGCAT_ROTATE_KB.toString(),
+                "-n", LOGCAT_FILES.toString()
+            ).redirectErrorStream(true)
+                // Nobody reads its output; a full pipe would stall it.
+                .redirectOutput(File("/dev/null"))
+                .start()
+            logcatFile = target
+            Log.i(TAG, "logcat kopiuje sie do ${target.absolutePath}")
+        }.onFailure { Log.w(TAG, "nie udalo sie uruchomic kopii logcat", it) }
+    }
+
+    private fun stopLogcat() {
+        logcat?.destroy()
+        logcat = null
+        logcatFile = null
     }
 
     /**

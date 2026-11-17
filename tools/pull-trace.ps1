@@ -42,8 +42,15 @@ Get-ChildItem (Join-Path $OutDir 'trace') -Filter *.jsonl | ForEach-Object {
     Write-Host ("  " + ($kinds -join '  '))
 }
 
+# Kopie logcat z tych samych przebiegow - patrz BUILD.md, "The logcat copy".
+$copies = Get-ChildItem (Join-Path $OutDir 'trace') -Filter 'logcat-*'
+if ($copies) {
+    Write-Host ""
+    Write-Host "Kopie logcat: $($copies.Count) plikow, $([Math]::Round(($copies | Measure-Object Length -Sum).Sum/1MB, 1)) MB" -ForegroundColor Cyan
+}
+
 if ($Clear) {
-    & $adb shell "rm -f $remote/*.jsonl"
+    & $adb shell "rm -f $remote/*.jsonl $remote/logcat-*"
     Write-Host ""
     Write-Host "Slad na telefonie skasowany." -ForegroundColor Yellow
 }

@@ -261,7 +261,11 @@ drive), `st` (station id) and `e`, the kind of event:
 | `icy` | the block as it arrived **and** what we parsed out of it |
 | `wstrzymanie` | the first description held back after a switch, and for how long |
 | `wyslano` | the complete set pushed to the session, with `powod` — what prompted it |
-| `katalog` | the iTunes/MusicBrainz answer, and the swap decision taken on it |
+| `katalog` | the iTunes/MusicBrainz answer, and the swap decision taken on it; `pewne: false` = a source could not be asked, so "not found" is not final and it will be asked again (`proba` counts the attempts), `grafika` = the catalogue's picture address |
+| `katalog-zrodlo` | one source asked once: `iTunes PL`/`iTunes US`/`MusicBrainz`, `ms`, `wynik` `jest`/`brak`/`blad`, and the error (a timeout, `HTTP 503`) |
+| `katalog-odrzucony` | the source answered about a different track, so its answer was dropped |
+| `okladka-pobranie` | the cover's picture downloaded by us: `url`, `ms`, `wynik` `jest`/`brak`/`blad`, `http`, `bajty` |
+| `obrazek` | a remote picture the session itself loads (a station logo from the network) failed, or came on a retry |
 | `jakosc`, `net`, `blad` | codec, network, player errors |
 | `stan` | the whole playback state in one line — see below |
 | `srodowisko` | once per run: app standby bucket, battery-optimisation exemption, available audio outputs |
@@ -293,8 +297,21 @@ and PowerShell's default encoding turns it into mojibake:
 [System.IO.File]::ReadAllLines($f, [System.Text.Encoding]::UTF8)
 ```
 
-Size: roughly 300 kB per hour of active switching, capped at 8 MB per run and
-32 MB across the directory, oldest runs dropped first.
+Size: roughly 300 kB per hour of active switching, capped at 8 MB per run.
+
+### The logcat copy
+
+Next to each `trace-<stamp>.jsonl` lies `logcat-<stamp>.txt` (and, past 4 MB,
+`.1` … `.4`): the app's own logcat for that run, copied by a `logcat` process
+the app starts with the trace and the system kills with the app. The phone's
+buffer holds a few megabytes for everything on it — on 17.11.2026 it reached
+back 80 minutes, and the lines that mattered from an hour before were gone. The
+copy also holds what the trace never sees: Media3's own warnings, stack traces,
+everything logged under our tags. `pull-trace.ps1` brings it along with the
+trace.
+
+Both share one limit: 192 MB across the directory, oldest files dropped first,
+at the start of a run.
 
 ---
 

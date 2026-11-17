@@ -194,3 +194,10 @@ repeat them:
   ignore `public.xml`. Hence `LogoProvider` with `content://` addresses.
 * **Polish Radio's HLS doesn't carry track titles** — those stations will
   show just the station name, and that's not a bug.
+* **An https `artworkUri` is downloaded by Media3, not by us**, and Media3
+  1.11 remembers a failed download for that address (`CacheBitmapLoader`,
+  wrapped around any loader we give it). Covers go as local `content://`
+  files fetched by `CoverImages`; don't hand the session a remote address
+  for anything that matters. See ARCHITECTURE.md, section 4.
+* **A failed lookup is not "not found"**: never cache it. And never ask
+  MusicBrainz twice at once — the second gets a 503 (Edmundo, 17.11.2026).

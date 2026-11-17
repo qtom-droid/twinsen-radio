@@ -1,8 +1,16 @@
 package net.mspanc.twinsenradio.playback
 
+import android.os.SystemClock
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.mspanc.twinsenradio.data.StationRepository
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -169,6 +177,17 @@ object CoverArtLookup {
     private val NAME_SEPARATOR =
         Regex("""\s*(\[\+\]|\+|/|,|&|\bfeat\.?\b|\bft\.?\b|\bvs\.?\b)\s*""", RegexOption.IGNORE_CASE)
 
+    /**
+     * The catalogue's answer, and whether it is final.
+     *
+     * [certain] is false when a source could not be asked - a timeout, no
+     * network, a 503 - and none of the others found the track. Such an answer
+     * says nothing about the track, only about the moment: in the garage on
+     * 17.11.2026 it would have been remembered as "no cover" for as long as the
+     * cache kept it. The caller asks again later; the cache never keeps it.
+     */
+    data class Answer(val info: TrackInfo?, val certain: Boolean)
+
     /** Small, bounded cache - in the car we cycle through just a few stations anyway. */
     private const val CACHE_LIMIT = 64
     private val cache = object : LinkedHashMap<String, TrackInfo?>(16, 0.75f, true) {
@@ -177,10 +196,38 @@ object CoverArtLookup {
     }
 
     /**
-     * @return track data, or null if nothing was found. Null is cached too,
-     *   so we don't keep re-querying for tracks that aren't in the catalogue
-     *   (and there are plenty of those among Polish stations).
+     * Lookups under way, by track. A second question about the same track
+     * waits for the first one's answer instead of asking the network again.
+     *
+     * Without it, "Coisa Quente - Edmundo (In the Mood)" (RNS, 17.11.2026) went
+     * up with no cover although MusicBrainz has one: the song's own lookup ran
+     * past the second it is waited for, the cover's lookup started next to it,
+     * both reached MusicBrainz within a fraction of a second, and the one that
+     * got a 503 answered first. The other one's cover went to the cache only
+     * and appeared after a pause and resume, a minute and a half later.
      */
+    private val inFlight = HashMap<String, Deferred<Answer>>()
+
+    /**
+     * Not the caller's scope: a caller that stops waiting (the song's one-second
+     * window) must not take the lookup down with it - whoever asks next picks
+     * it up, which is the whole point of [inFlight].
+     */
+    private val lookups = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * MusicBrainz answers one request a second per client and a 503 to the rest
+     * (checked 17.11.2026: two at once, both 503; one alone, the recording).
+     * One at a time, spaced, across all lookups.
+     */
+    private const val MUSICBRAINZ_INTERVAL_MS = 1_100L
+    private const val MUSICBRAINZ_RETRY_MS = 2_000L
+    private val musicBrainzTurn = Mutex()
+    @Volatile private var musicBrainzLastMs = 0L
+
+    /** A source answered, but not with the page we asked for. */
+    private class HttpStatusException(val code: Int) : java.io.IOException("HTTP $code")
+
     /**
      * @param polishFirst ask the Polish iTunes store before the US one - for a
      *   Polish station. Without a country iTunes searches its US store, which
@@ -188,39 +235,99 @@ object CoverArtLookup {
      *   Pociagi towarowe" is 0 results there and the track, album and cover in
      *   the Polish one (30.10.2026, Radio 357). For a foreign station the US
      *   store comes first - the Australian stations' repertoire is found there.
+     * @return the track data in [Answer.info], or null there if nothing was
+     *   found. A certain "nothing" is cached too, so we don't keep re-querying
+     *   for tracks that aren't in the catalogue (and there are plenty of those
+     *   among Polish stations); an uncertain one never is.
      */
-    suspend fun find(artist: String?, title: String?, polishFirst: Boolean = false): TrackInfo? = withContext(Dispatchers.IO) {
+    suspend fun find(artist: String?, title: String?, polishFirst: Boolean = false): Answer {
         val a = artist?.trim().orEmpty()
         val t = title?.trim().orEmpty()
-        if (t.isEmpty()) return@withContext null
+        if (t.isEmpty()) return Answer(null, certain = true)
 
         val key = "$a|$t".lowercase()
-        synchronized(cache) { if (cache.containsKey(key)) return@withContext cache[key] }
+        val job = synchronized(cache) {
+            if (cache.containsKey(key)) return Answer(cache[key], certain = true)
+            inFlight[key] ?: lookups.async(start = CoroutineStart.LAZY) { lookUp(key, a, t, polishFirst) }.also { d ->
+                // In the map before it starts, so a lookup that ends at once
+                // cannot finish first and leave a dead entry behind - one that
+                // would hand out its answer for ever.
+                inFlight[key] = d
+                d.invokeOnCompletion { synchronized(cache) { inFlight.remove(key) } }
+                d.start()
+            }
+        }
+        return job.await()
+    }
 
+    private suspend fun lookUp(key: String, a: String, t: String, polishFirst: Boolean): Answer {
         var result: TrackInfo? = null
+        var failed = false
         for (store in if (polishFirst) listOf("PL", null) else listOf(null, "PL")) {
             val name = "iTunes ${store ?: "US"}"
-            result = runCatching { query("$a $t".trim(), country = store) }
-                .onFailure { Log.w(TAG, "$name nie odpowiedzial: ${it.message}") }
-                .getOrNull()
-                ?.let { ourTrackOrNull(a, t, it, name) }
+            val asked = ask(name) { query("$a $t".trim(), country = store) }
+            if (asked.isFailure) failed = true
+            result = asked.getOrNull()?.let { ourTrackOrNull(a, t, it, name) }
             if (result != null) break
         }
 
-        // iTunes has poor coverage of older Polish repertoire - "Czesław
-        // Niemen - Lipowa łyżka" isn't there at all, while MusicBrainz knows
+        // iTunes has poor coverage of older Polish repertoire - "Czeslaw
+        // Niemen - Lipowa lyzka" isn't there at all, while MusicBrainz knows
         // both the track and the release. We only query it when Apple
         // doesn't know the track.
         if (result == null && a.isNotEmpty()) {
-            result = runCatching { queryMusicBrainz(a, t) }
-                .onFailure { Log.w(TAG, "MusicBrainz nie odpowiedzial: ${it.message}") }
-                .getOrNull()
-                ?.let { ourTrackOrNull(a, t, it, "MusicBrainz") }
+            var asked = musicBrainz { ask("MusicBrainz") { queryMusicBrainz(a, t) } }
+            if ((asked.exceptionOrNull() as? HttpStatusException)?.code == 503) {
+                delay(MUSICBRAINZ_RETRY_MS)
+                asked = musicBrainz { ask("MusicBrainz") { queryMusicBrainz(a, t) } }
+            }
+            if (asked.isFailure) failed = true
+            result = asked.getOrNull()?.let { ourTrackOrNull(a, t, it, "MusicBrainz") }
         }
 
-        synchronized(cache) { cache[key] = result }
-        Log.i(TAG, "'$a - $t' -> okladka=${result?.artworkUrl != null} album='${result?.albumLabel()}' (najpierw ${if (polishFirst) "PL" else "US"})")
-        result
+        // Found is found, whichever source failed on the way; nothing found is
+        // only final when every source was actually asked.
+        val certain = result != null || !failed
+        if (certain) synchronized(cache) { cache[key] = result }
+        Log.i(TAG, "'$a - $t' -> okladka=${result?.artworkUrl != null} album='${result?.albumLabel()}' pewne=$certain (najpierw ${if (polishFirst) "PL" else "US"})")
+        return Answer(result, certain)
+    }
+
+    /**
+     * One source asked once, written to the trace whatever came of it - before
+     * this, a timeout and "not in the catalogue" both reached the file as the
+     * same silence, and a garage with no signal looked like a missing record.
+     */
+    private inline fun ask(source: String, block: () -> TrackInfo?): Result<TrackInfo?> {
+        val startedAt = SystemClock.elapsedRealtime()
+        val outcome = runCatching(block)
+        val error = outcome.exceptionOrNull()
+        if (error != null) Log.w(TAG, "$source nie odpowiedzial: ${error.message}")
+        Trace.write("katalog-zrodlo") {
+            put("zrodlo", source)
+            put("ms", SystemClock.elapsedRealtime() - startedAt)
+            put(
+                "wynik",
+                when {
+                    error != null -> "blad"
+                    outcome.getOrNull() == null -> "brak"
+                    else -> "jest"
+                }
+            )
+            put("blad", error?.let { "${it.javaClass.simpleName}: ${it.message}" })
+        }
+        return outcome
+    }
+
+    /** Waits for MusicBrainz's turn - see [MUSICBRAINZ_INTERVAL_MS]. */
+    private suspend fun <T> musicBrainz(block: () -> T): T = musicBrainzTurn.withLock {
+        val wait = musicBrainzLastMs + MUSICBRAINZ_INTERVAL_MS - SystemClock.elapsedRealtime()
+        if (wait > 0) delay(wait)
+        try {
+            block()
+        } finally {
+            musicBrainzLastMs = SystemClock.elapsedRealtime()
+        }
     }
 
     /**
@@ -278,10 +385,12 @@ object CoverArtLookup {
 
         // Cover Art Archive doesn't have artwork for everything, so we check
         // whether the address returns anything at all - otherwise we'd be
-        // sending a dead link to the car.
+        // sending a dead link to the car. Only a clear "not here" drops it: a
+        // check that failed on the way says nothing, and the download that
+        // follows (see CoverImages) decides, with retries of its own.
         val art = mbid?.let { id ->
             val candidate = "$COVER_ART/release/$id/front-500"
-            if (headOk(candidate)) candidate else null
+            if (artMissing(candidate)) null else candidate
         }
 
         if (album == null && art == null) return null
@@ -305,14 +414,16 @@ object CoverArtLookup {
             setRequestProperty("User-Agent", MUSICBRAINZ_AGENT)
         }
         try {
-            if (conn.responseCode != 200) return null
+            // Not null: a 503 is MusicBrainz busy, not MusicBrainz knowing nothing.
+            if (conn.responseCode != 200) throw HttpStatusException(conn.responseCode)
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun headOk(url: String): Boolean = runCatching {
+    /** True only for a definite "no such picture" - see the call. */
+    private fun artMissing(url: String): Boolean = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "HEAD"
             connectTimeout = 6_000
@@ -321,7 +432,7 @@ object CoverArtLookup {
             setRequestProperty("User-Agent", MUSICBRAINZ_AGENT)
         }
         try {
-            conn.responseCode == 200
+            conn.responseCode == 404 || conn.responseCode == 410
         } finally {
             conn.disconnect()
         }
@@ -337,7 +448,7 @@ object CoverArtLookup {
             setRequestProperty("User-Agent", StationRepository.USER_AGENT)
         }
         try {
-            if (conn.responseCode != 200) return null
+            if (conn.responseCode != 200) throw HttpStatusException(conn.responseCode)
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val results = JSONObject(body).optJSONArray("results") ?: return null
             if (results.length() == 0) return null

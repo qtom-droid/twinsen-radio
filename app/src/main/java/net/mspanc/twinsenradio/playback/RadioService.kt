@@ -20,6 +20,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -133,7 +134,11 @@ class RadioService : MediaLibraryService() {
     private var delayedNow: NowPlaying? = null
     private var delayedJob: Job? = null
 
-    /** Cover art found for the current track; null = we show the station logo. */
+    /**
+     * The current track's cover as the session gets it - a `content://` address
+     * of the file [CoverImages] downloaded, never the catalogue's own https one
+     * (that is in [trackInfo]). Null = we show the station logo.
+     */
     @Volatile
     private var coverArtUrl: String? = null
 
@@ -171,8 +176,19 @@ class RadioService : MediaLibraryService() {
     /** A new song waiting for its cover before it goes up - see [publishNow]. */
     private var pendingSongJob: Job? = null
 
-    /** A cover lookup that finished in time, or a sign that it didn't - see [publishNow]. */
-    private class Prefetched(val info: CoverArtLookup.TrackInfo?)
+    /**
+     * A cover lookup that finished in time - see [publishNow]: the catalogue's
+     * answer, the downloaded picture if there is one, and whether that is the
+     * last word ([settled]) or [followCover] should keep trying.
+     */
+    private class Prefetched(
+        val answer: CoverArtLookup.Answer,
+        val cover: String?,
+        val settled: Boolean,
+        val ms: Long
+    ) {
+        val info: CoverArtLookup.TrackInfo? get() = answer.info
+    }
 
     /** Watches whether the track description has gone stale because the station announced nothing. */
     private var staleJob: Job? = null
@@ -303,6 +319,16 @@ class RadioService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, KeepCurrentStreamPlayer(player), LibraryCallback())
             .setSessionActivity(sessionActivity)
             .setCustomLayout(customLayout())
+            // The same loader Media3 builds when given none - size limit
+            // included, see MediaSession.getBitmapDimensionLimit - only patient
+            // with remote addresses. See PatientBitmapLoader.
+            .setBitmapLoader(
+                PatientBitmapLoader(
+                    DataSourceBitmapLoader.Builder(this)
+                        .setMaximumOutputDimension(MediaSession.getBitmapDimensionLimit(this) * 2 - 1)
+                        .build()
+                )
+            )
             .build()
 
 
@@ -1237,11 +1263,11 @@ class RadioService : MediaLibraryService() {
                 // interrupt - it waited for all of it, 7.5 s for a song both
                 // iTunes stores answered about something else (Jean Michel
                 // Jarre, 30.10.2026), and the title went up that late. Left to
-                // finish, the answer lands in the lookup's cache, where the
-                // cover's own lookup after a timeout picks it up.
-                val lookup = async(Dispatchers.IO) {
-                    Prefetched(CoverArtLookup.find(now.artist, now.songTitle, polishFirst = polish))
-                }
+                // finish, it is joined by the cover's own lookup after a
+                // timeout: CoverArtLookup and CoverImages hand a second caller
+                // the first one's answer rather than asking the network twice -
+                // which is what lost Edmundo's cover on 17.11.2026.
+                val lookup = async(Dispatchers.IO) { prefetch(now, polish) }
                 val found = withTimeoutOrNull(SONG_COVER_WAIT_MS) { lookup.await() }
                 apply(now, found)
             }
@@ -1746,26 +1772,16 @@ class RadioService : MediaLibraryService() {
         // Looked up before the song went up (see publishNow): the answer is
         // the picture now, whatever it is - the cover, or no cover and so the
         // logo - with nothing cleared in between.
-        if (prefetched != null && key != null) {
+        if (prefetched != null && key != null && now != null) {
             coverTrackKey = key
-            coverArtUrl = prefetched.info?.artworkUrl
+            coverArtUrl = prefetched.cover
             trackInfo = prefetched.info
             PlaybackStatusBus.setCoverArt(coverArtUrl)
             PlaybackStatusBus.setTrackInfo(prefetched.info)
+            traceCatalog(now, prefetched.answer, prefetched.ms, generation, attempt = 0)
+            // In time, but not the last word: a source or the download failed.
+            if (!prefetched.settled) followCover(now, generation, firstDelayMs = COVER_RETRY_MS[0])
             return
-        }
-
-        fun applyIfCurrent(info: CoverArtLookup.TrackInfo?) {
-            if (generation != coverGeneration) return
-            val url = info?.artworkUrl
-            if (coverArtUrl == url && trackInfo == info) return
-            coverArtUrl = url
-            trackInfo = info
-            PlaybackStatusBus.setCoverArt(url)
-            PlaybackStatusBus.setTrackInfo(info)
-            refreshCurrentMetadata(force = true, now = PlaybackStatusBus.nowPlaying.value, why = "katalog")
-            // We now know the track length - recompute the moment the description goes stale
-            scheduleStaleCheck(PlaybackStatusBus.nowPlaying.value)
         }
 
         coverTrackKey = key
@@ -1777,30 +1793,125 @@ class RadioService : MediaLibraryService() {
         }
 
         // An ad or the station's own slogan - nothing to look up in the catalog.
-        if (key == null) return
+        if (key == null || now == null) return
 
+        followCover(now, generation, firstDelayMs = 0)
+    }
+
+    /** Whether the current station is Polish - which iTunes store to ask first. */
+    private fun polishStation(): Boolean =
+        PlaybackStatusBus.stationId.value?.let { repo.byId(it) }?.isPolish == true
+
+    /**
+     * The catalogue's answer and, if it names a picture, the picture itself -
+     * so that a song can go up whole, text and cover in one step.
+     */
+    private suspend fun prefetch(now: NowPlaying, polish: Boolean): Prefetched {
+        val startedAt = SystemClock.elapsedRealtime()
+        val answer = CoverArtLookup.find(now.artist, now.songTitle, polishFirst = polish)
+        val url = answer.info?.artworkUrl
+        val image = url?.let { CoverImages.fetch(this, it) }
+        return Prefetched(
+            answer = answer,
+            cover = (image as? CoverImages.Result.Ready)?.uri?.toString(),
+            settled = if (url == null) answer.certain else image !is CoverImages.Result.Failed,
+            ms = SystemClock.elapsedRealtime() - startedAt
+        )
+    }
+
+    /**
+     * Finds the current track's cover, and keeps trying while the track lasts.
+     *
+     * A lookup or a download that failed is no answer. In the underground car
+     * park on 17.11.2026 the stream played while everything else came and went,
+     * and a single attempt per track meant that a track begun there kept no
+     * cover to its end, even after the car had driven out. So it is tried again
+     * on a widening interval until it settles or the track changes
+     * ([coverGeneration]). Only a certain answer ends it early: the cover on
+     * disk, or the catalogue (or the picture's address) saying there is none.
+     */
+    private fun followCover(now: NowPlaying, generation: Int, firstDelayMs: Long) {
         scope.launch {
-            val startedAt = SystemClock.elapsedRealtime()
-            val polish = PlaybackStatusBus.stationId.value?.let { repo.byId(it) }?.isPolish == true
-            val info = CoverArtLookup.find(now!!.artist, now.songTitle, polishFirst = polish)
-            // The answer, and the decision taken on it. The swapped flag is here
-            // because the station's own order cannot be judged without it -
-            // Jacaranda sends title first, and that only shows against a catalogue.
-            Trace.write("katalog") {
-                put("pytanieWykonawca", now.artist)
-                put("pytanieUtwor", now.songTitle)
-                put("ms", SystemClock.elapsedRealtime() - startedAt)
-                put("znaleziono", info != null)
-                put("album", info?.album)
-                put("rok", info?.year)
-                put("dlugoscMs", info?.durationMs)
-                put("katalogUtwor", info?.trackName)
-                put("katalogWykonawca", info?.artistName)
-                put("zamiana", info?.looksSwapped(now.artist, now.songTitle))
-                put("aktualne", generation == coverGeneration)
+            if (firstDelayMs > 0) delay(firstDelayMs)
+            var attempt = if (firstDelayMs > 0) 1 else 0
+            while (generation == coverGeneration) {
+                val startedAt = SystemClock.elapsedRealtime()
+                val answer = CoverArtLookup.find(now.artist, now.songTitle, polishFirst = polishStation())
+                traceCatalog(now, answer, SystemClock.elapsedRealtime() - startedAt, generation, attempt)
+                if (generation != coverGeneration) return@launch
+
+                val url = answer.info?.artworkUrl
+                var cover: String? = null
+                var settled = url == null && answer.certain
+                if (url != null) {
+                    when (val image = CoverImages.fetch(this@RadioService, url)) {
+                        is CoverImages.Result.Ready -> {
+                            cover = image.uri.toString()
+                            settled = true
+                        }
+                        CoverImages.Result.Missing -> settled = true
+                        CoverImages.Result.Failed -> Unit
+                    }
+                }
+                applyCover(generation, answer.info, cover)
+                if (settled || generation != coverGeneration) return@launch
+
+                if (attempt >= COVER_RETRY_MS.size) {
+                    Log.i(TAG, "okladka dla '${now.raw}' - koniec prob po $attempt")
+                    return@launch
+                }
+                delay(COVER_RETRY_MS[attempt])
+                attempt++
             }
-            if (generation != coverGeneration) return@launch
-            applyIfCurrent(info)
+        }
+    }
+
+    /** Puts what [followCover] found on screen, if the track is still the one it was for. */
+    private fun applyCover(generation: Int, info: CoverArtLookup.TrackInfo?, cover: String?) {
+        if (generation != coverGeneration) return
+        if (coverArtUrl == cover && trackInfo == info) return
+        val newInfo = trackInfo != info
+        coverArtUrl = cover
+        trackInfo = info
+        PlaybackStatusBus.setCoverArt(cover)
+        PlaybackStatusBus.setTrackInfo(info)
+        refreshCurrentMetadata(force = true, now = PlaybackStatusBus.nowPlaying.value, why = "katalog")
+        // We now know the track length - recompute the moment the description
+        // goes stale. Only then: the deadline counts from the moment it is
+        // armed, and a cover that came in on a retry minutes into the song
+        // would otherwise push it out by that much.
+        if (newInfo) scheduleStaleCheck(PlaybackStatusBus.nowPlaying.value)
+    }
+
+    /**
+     * The answer, and the decision taken on it. The swapped flag is here
+     * because the station's own order cannot be judged without it - Jacaranda
+     * sends title first, and that only shows against a catalogue.
+     */
+    private fun traceCatalog(
+        now: NowPlaying,
+        answer: CoverArtLookup.Answer,
+        ms: Long,
+        generation: Int,
+        attempt: Int
+    ) {
+        val info = answer.info
+        Trace.write("katalog") {
+            put("pytanieWykonawca", now.artist)
+            put("pytanieUtwor", now.songTitle)
+            put("ms", ms)
+            put("znaleziono", info != null)
+            // false: a source could not be asked, and "not found" is not final
+            put("pewne", answer.certain)
+            put("proba", attempt)
+            put("album", info?.album)
+            put("rok", info?.year)
+            put("dlugoscMs", info?.durationMs)
+            put("katalogUtwor", info?.trackName)
+            put("katalogWykonawca", info?.artistName)
+            put("grafika", info?.artworkUrl)
+            put("zamiana", info?.looksSwapped(now.artist, now.songTitle))
+            put("aktualne", generation == coverGeneration)
         }
     }
 
@@ -2639,6 +2750,16 @@ class RadioService : MediaLibraryService() {
 
         /** How long a new song waits for its cover, to go up with it - see publishNow. */
         private const val SONG_COVER_WAIT_MS = 1_000L
+
+        /**
+         * The pauses between attempts at a cover that failed - see followCover.
+         * Short at first, for a moment's dropout; then once a minute, about as
+         * long as a song lasts. A track change ends it sooner.
+         */
+        private val COVER_RETRY_MS = longArrayOf(
+            5_000L, 10_000L, 20_000L, 30_000L,
+            60_000L, 60_000L, 60_000L, 60_000L, 60_000L, 60_000L
+        )
 
         /**
          * How long after a station change titles go on without their delay -

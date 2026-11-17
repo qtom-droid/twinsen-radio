@@ -164,7 +164,41 @@ side. Radio Nowy Świat's web player queries iTunes, and we do the same:
 2. **MusicBrainz + Cover Art Archive** — only once iTunes doesn't know the
    track. Apple has poor coverage of older Polish repertoire (Czesław Niemen,
    "Lipowa łyżka" — not on Apple at all, while MusicBrainz knows both the
-   track and the record).
+   track and the record). One request a second at most, across all lookups:
+   MusicBrainz answers a 503 to the rest.
+
+### Who fetches the picture
+
+**We do** — `CoverImages` downloads it to `cache/covers` and the session gets a
+`content://` address through `LogoProvider`, the same way presenters' photos
+go. The catalogue's https address is never handed to the session any more.
+
+How a picture reaches the car at all: `MediaMetadata` carries either the
+picture itself (`artworkData`, bytes — the clock face, drawn on the spot) or an
+address (`artworkUri`). Android Auto connects as a legacy controller and reads
+the platform session, so Media3 turns either into a bitmap with the session's
+`BitmapLoader` and attaches it to the old-style metadata; the text goes out at
+once and the picture follows when the loader is done. For an address, the
+loader *downloads* it. Media3 1.11 wraps every session's loader in a
+`CacheBitmapLoader` that keeps the last request **with its outcome**: a failed
+download, asked for again, is handed back as the same failure. On a weak
+signal that was a track without a cover to its end (17.11.2026, see FINDINGS
+section 9). A local `content://` file cannot fail that way, and our own
+download is retried while the track lasts and written to the trace. The
+session's loader is `PatientBitmapLoader`, which retries remote addresses
+instead of failing once — only a remote station logo still goes that way.
+
+Covers aren't sent as bytes, although the clock is: bytes travel inside the
+metadata to every controller on every update — once a minute, with the clock —
+and a 600×600 JPEG is a hundred kilobytes each time.
+
+### A failure is not an answer
+
+A lookup that could not ask a source (timeout, no network, 503) and found
+nothing elsewhere is `pewne: false`: it is not cached, and `RadioService`
+tries again — 5, 10, 20, 30 s, then once a minute — until the track changes.
+The same for a download that failed. Two lookups of the same track at once
+share one: the second caller waits for the first one's answer.
 
 ### Rule: cover art never outlives the track it belongs to
 

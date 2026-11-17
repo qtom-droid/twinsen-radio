@@ -155,4 +155,41 @@ user's value back afterwards**; it is their setting, and the app shows it.
 
 `adb logcat -s MetaDump IcyMeta RadioService CoverArt` while a cable is
 attached; the trace file for anything longer than the buffer — see
-[BUILD.md](../../../BUILD.md), section 6.
+[BUILD.md](../../../BUILD.md), section 6. Each trace has a `logcat-<stamp>.txt`
+next to it: the app's whole logcat for that run, Media3's warnings included.
+After a drive read that, not `adb logcat -d` — the phone's buffer keeps about
+an hour, and our older lines are dropped first.
+
+## Cutting the app off the network, and only the app
+
+A weak signal (an underground car park) can be imitated without touching
+Wi-Fi, which wireless debugging rides on:
+
+```bash
+adb shell cmd connectivity get-chain3-enabled          # read first: "disabled"
+adb shell cmd connectivity set-chain3-enabled true
+adb shell cmd connectivity set-package-networking-enabled false net.mspanc.twinsenradio
+# ... and back, both:
+adb shell cmd connectivity set-package-networking-enabled true net.mspanc.twinsenradio
+adb shell cmd connectivity set-chain3-enabled false
+```
+
+The stream stalls too, so cut it just after the event under test (a new
+`icy` line in the trace) and keep the cut short. Put it back in a `trap`, so a
+script that dies half-way does not leave the app offline.
+
+## A loop of taps must check where it is
+
+A scripted run through Options once lost its place, left the screen on BACK and
+kept tapping: it started a station (a play count and the top of the recent list
+are the user's state) and landed in the system's USB settings. Before every tap
+check that `topResumedActivity` is still the expected screen and that the bounds
+were actually found, and stop otherwise. Scroll with a slow `input swipe` (1 s or
+more), or a fling overshoots.
+
+## Options' dropdowns
+
+An open dropdown is a popup that `uiautomator dump` does not show: read its
+entries from a screenshot. To test a screen being recreated, which is what
+Android does when the car connects, rotate it with `user_rotation` and
+`accelerometer_rotation`, reading both first and putting both back.

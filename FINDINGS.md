@@ -825,3 +825,67 @@ override itself compiles against Media3 1.11's `Player.Listener`, so the
 callback exists and is wired, and both reason mappings are plain constant
 lookups; but the interesting branch will first run in the car. Treat the first
 `tlumienie` line from a real drive as the measurement.
+
+---
+
+## 9. Covers that never came (17.11.2026)
+
+Two reports from one morning's drive, both read off the trace
+(`slady/trace/trace-20261117-071103.jsonl`).
+
+### Edmundo: two lookups of one track, and MusicBrainz's 503
+
+RNŚ, 08:05, "Coisa Quente – Edmundo (In the Mood)": no cover on the AID nor on
+the HDU, with perfect signal. After a short switch to RNŚ's own app and back
+the very same cover appeared at once.
+
+The sequence in the trace: iTunes PL answered about another track (rejected,
+correctly); the song's one-second window ran out; the cover's own lookup started
+**next to** the first one rather than waiting for it; both got to MusicBrainz
+within a fraction of a second. MusicBrainz serves one request a second per
+client — checked the same day: two at once, both `503`; one alone, the
+recording with its release `14942566…`. The lookup that got the 503 finished
+first, `znaleziono: false`, and that went up and into the cache. The other one
+found the Cover Art Archive picture later and only wrote it to the cache, from
+which the resume after the switch picked it up 1.5 minutes later.
+
+Three faults, all fixed: no sharing of a lookup in progress, a 503 taken for
+"not in the catalogue", and an error cached as an answer.
+
+### The car park: the download was Media3's, and it remembered failing
+
+Underground car park, 07:12–07:29, a stream that mostly played and everything
+else hit and miss. The trace shows every catalogue answer coming back and
+every description going out — what it could not show is the picture download,
+because that was not ours. We handed the session the catalogue's https
+address; Media3 downloaded it, for the head unit and the notification.
+
+Media3 1.11 wraps the session's loader — any loader, ours too, see
+`MediaSession.BuilderBase.build` in the bytecode — in `CacheBitmapLoader`,
+which keeps the last request and hands back its future for the same address
+**without looking at whether it failed**. A download that timed out stayed
+failed for the rest of the track: the clock's update every minute asked again
+and got the same failure. The next track brought a new address and loaded fine
+once the signal was back, which is what "they load lazily" was. The text,
+for the record, is never held for the picture: the legacy stub sets the
+metadata at once and the bitmap in a callback.
+
+Now we download the cover ourselves (`CoverImages`, written to the trace as
+`okladka-pobranie`), the session gets a local `content://` file, and a failed
+lookup or download is retried while the track lasts.
+
+**Verified on the phone (17.11.2026):** a song with a cover goes up whole —
+lookup 0.4 s, download 0.3 s, text and `content://` cover in one push; the
+phone's mini player and the system media panel show it from the local file.
+The car park imitated by cutting the app off the network 1 s after a new
+title (`cmd connectivity set-package-networking-enabled`, see the
+driving-the-phone skill): attempts 0, 1, 2 failed in the trace as
+`UnknownHostException`, `pewne: false`; the network came back 26 s later, and
+attempt 3, 20 s after the previous one, found the cover, downloaded it and
+sent it. The logcat copy runs as a child of the app and went with it on
+force-stop.
+
+**Not verified:** the HDU and the AID themselves — the session's platform
+metadata carried the cover on the phone, the car was not there.
+`PatientBitmapLoader`'s retry has not been seen to fire: nothing remote failed
+during the test.
