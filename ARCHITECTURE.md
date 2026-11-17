@@ -52,6 +52,19 @@ bare slogan over the news, no programme, cover instead of a chosen clock.
 Don't add a phone-only rule; the one deliberate difference is the
 notification shade, which gets no clock.
 
+**The phone's playback screen chooses its own lines (17.11.2026)** — not its
+own rules. `Presentation.phone` (a `PhoneLayout`, Options → "Ekran telefonu")
+says which entries go on its three lines, and `MetadataFactory.phoneLines`
+assembles them with the very `lineOf`/`lineText` the dashboard uses, so an
+entry means the same thing on both. What stays in the car is only what is
+about the AID's width: the second half's length budget, the programme
+joiner, and the presenters' format (`HostsFormat`, chosen per screen —
+initials or one name every two seconds for the AID's narrow middle line).
+The mini player under the list still follows the dashboard via `forPhone`.
+Presenters taking turns push the session every 2 s (`scheduleHostsTick`),
+only while a head unit is attached and the line actually rotates, and those
+pushes go to the trace as the short `prowadzacy` event, not `wyslano`.
+
 **"Nie gra" has one look** — before play, paused, and silent for over a
 minute without a signal (`RadioService.checkSilence`; the middle line and the
 phone's status say why), on the phone and in the car

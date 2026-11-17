@@ -82,6 +82,9 @@ class RadioService : MediaLibraryService() {
     private val clockHandler = Handler(Looper.getMainLooper())
     private var clockTick: Runnable? = null
 
+    /** The next turn of the presenters on the dashboard - see [scheduleHostsTick]. */
+    private var hostsTick: Runnable? = null
+
     /** Armed while buffering; fires if the wait turns into a real connection attempt. */
     private var connectingAnnounce: Runnable? = null
 
@@ -283,8 +286,13 @@ class RadioService : MediaLibraryService() {
             Prefs.KEY_DIAG_API, Prefs.KEY_ARTWORK, Prefs.KEY_HOSTS_JOIN,
             Prefs.KEY_LINE_TOP, Prefs.KEY_LINE_MIDDLE, Prefs.KEY_LINE_BOTTOM,
             Prefs.KEY_LINE_TOP_IDLE, Prefs.KEY_LINE_MIDDLE_IDLE, Prefs.KEY_LINE_BOTTOM_IDLE,
+            Prefs.KEY_LINE_TOP_2, Prefs.KEY_LINE_MIDDLE_2, Prefs.KEY_LINE_BOTTOM_2,
+            Prefs.KEY_LINE_TOP_IDLE_2, Prefs.KEY_LINE_MIDDLE_IDLE_2, Prefs.KEY_LINE_BOTTOM_IDLE_2,
             Prefs.KEY_ART_PLAYING, Prefs.KEY_ART_IDLE, Prefs.KEY_CLOCK_BG,
-            Prefs.KEY_CLOCK_FG, Prefs.KEY_ENRICH_ALBUM ->
+            Prefs.KEY_CLOCK_FG, Prefs.KEY_ENRICH_ALBUM, Prefs.KEY_HOSTS_FORMAT_CAR,
+            // The phone's own lines change nothing in the car, but whether the
+            // programme guide is wanted at all depends on them too.
+            Prefs.KEY_HOSTS_FORMAT_PHONE, in Prefs.PHONE_LINE_KEYS ->
                 refreshCurrentMetadata(force = true, why = "opcje")
             Prefs.KEY_BUFFER -> Log.i(TAG, "Zmieniono bufor - zadziala po restarcie odtwarzania")
             // A quality change or a custom address change concerns a specific station.
@@ -397,6 +405,7 @@ class RadioService : MediaLibraryService() {
 
     override fun onDestroy() {
         clockTick?.let { clockHandler.removeCallbacks(it) }
+        hostsTick?.let { clockHandler.removeCallbacks(it) }
         cancelConnecting()
         prefs.unregisterListener(prefsListener)
         reconnect.stop()
@@ -2054,8 +2063,42 @@ class RadioService : MediaLibraryService() {
         }
         PlaybackStatusBus.setOnAir(onAir)
         player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(fresh).build())
-        traceMetadata(station, fresh, why)
-        dumpMetadata(station, fresh)
+        if (why == WHY_HOSTS) {
+            // Every two seconds for as long as a programme lasts: the full line
+            // would be most of the trace, and the preview window a blur. The
+            // three lines are what changed, and all that is worth keeping.
+            Trace.write("prowadzacy") {
+                put("subtitle", fresh.subtitle?.toString())
+                put("description", fresh.description?.toString())
+                put("displayTitle", fresh.displayTitle?.toString())
+            }
+        } else {
+            traceMetadata(station, fresh, why)
+            dumpMetadata(station, fresh)
+        }
+        scheduleHostsTick(phase == JoinPhase.NONE && !stopped && metadata.carRotates(now, onAir))
+    }
+
+    /**
+     * Pushes the description again on the next turn of the presenters, while
+     * they take turns on the dashboard - see [HostsFormat.ROTATE]. Re-armed by
+     * every push, so it stops by itself when the programme, the layout or the
+     * head unit stops asking for it.
+     *
+     * On the monotonic clock's two-second marks, the same ones
+     * [net.mspanc.twinsenradio.data.Hosts.format] picks the name by, plus a
+     * little so the push lands just inside the new turn rather than at its
+     * very edge.
+     */
+    private fun scheduleHostsTick(rotating: Boolean) {
+        hostsTick?.let { clockHandler.removeCallbacks(it) }
+        hostsTick = null
+        if (!rotating) return
+        val step = net.mspanc.twinsenradio.data.Hosts.ROTATE_MS
+        val delay = step - SystemClock.elapsedRealtime() % step + 20
+        val runnable = Runnable { refreshCurrentMetadata(force = true, why = WHY_HOSTS) }
+        hostsTick = runnable
+        clockHandler.postDelayed(runnable, delay)
     }
 
     /**
@@ -2750,6 +2793,9 @@ class RadioService : MediaLibraryService() {
 
         /** How long a new song waits for its cover, to go up with it - see publishNow. */
         private const val SONG_COVER_WAIT_MS = 1_000L
+
+        /** The push that only moves the presenters on - see scheduleHostsTick. */
+        private const val WHY_HOSTS = "prowadzacy"
 
         /**
          * The pauses between attempts at a cover that failed - see followCover.

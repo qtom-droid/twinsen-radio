@@ -180,6 +180,73 @@ class Prefs(context: Context) {
         return if (idle || always) clock else ArtContent.COVER
     }
 
+    /**
+     * The phone's playback screen - see [PhoneLayout]. Keys of its own: absent,
+     * they are the screen as it was, [PhoneLayout.DEFAULT].
+     */
+    private fun phoneLine(key: String, default: LineContent): Int = sp.getInt(key, default.ordinal)
+
+    var phoneTop: Int
+        get() = phoneLine(KEY_PHONE_TOP, PhoneLayout.DEFAULT_PLAYING.top.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_TOP, v) }
+
+    var phoneTop2: Int
+        get() = phoneLine(KEY_PHONE_TOP_2, PhoneLayout.DEFAULT_PLAYING.top.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_TOP_2, v) }
+
+    var phoneMiddle: Int
+        get() = phoneLine(KEY_PHONE_MIDDLE, PhoneLayout.DEFAULT_PLAYING.middle.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_MIDDLE, v) }
+
+    var phoneMiddle2: Int
+        get() = phoneLine(KEY_PHONE_MIDDLE_2, PhoneLayout.DEFAULT_PLAYING.middle.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_MIDDLE_2, v) }
+
+    var phoneBottom: Int
+        get() = phoneLine(KEY_PHONE_BOTTOM, PhoneLayout.DEFAULT_PLAYING.bottom.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_BOTTOM, v) }
+
+    var phoneBottom2: Int
+        get() = phoneLine(KEY_PHONE_BOTTOM_2, PhoneLayout.DEFAULT_PLAYING.bottom.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_BOTTOM_2, v) }
+
+    var phoneTopIdle: Int
+        get() = phoneLine(KEY_PHONE_TOP_IDLE, PhoneLayout.DEFAULT_IDLE.top.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_TOP_IDLE, v) }
+
+    var phoneTopIdle2: Int
+        get() = phoneLine(KEY_PHONE_TOP_IDLE_2, PhoneLayout.DEFAULT_IDLE.top.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_TOP_IDLE_2, v) }
+
+    var phoneMiddleIdle: Int
+        get() = phoneLine(KEY_PHONE_MIDDLE_IDLE, PhoneLayout.DEFAULT_IDLE.middle.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_MIDDLE_IDLE, v) }
+
+    var phoneMiddleIdle2: Int
+        get() = phoneLine(KEY_PHONE_MIDDLE_IDLE_2, PhoneLayout.DEFAULT_IDLE.middle.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_MIDDLE_IDLE_2, v) }
+
+    var phoneBottomIdle: Int
+        get() = phoneLine(KEY_PHONE_BOTTOM_IDLE, PhoneLayout.DEFAULT_IDLE.bottom.primary)
+        set(v) = sp.edit { putInt(KEY_PHONE_BOTTOM_IDLE, v) }
+
+    var phoneBottomIdle2: Int
+        get() = phoneLine(KEY_PHONE_BOTTOM_IDLE_2, PhoneLayout.DEFAULT_IDLE.bottom.secondary)
+        set(v) = sp.edit { putInt(KEY_PHONE_BOTTOM_IDLE_2, v) }
+
+    /**
+     * How the presenters are written - see [HostsFormat]. The dashboard starts
+     * at initials, which is what its middle line asked for (17.11.2026); the
+     * phone, with room to spare, at the names in full.
+     */
+    var hostsFormatCar: Int
+        get() = sp.getInt(KEY_HOSTS_FORMAT_CAR, HostsFormat.INITIALS.ordinal)
+        set(v) = sp.edit { putInt(KEY_HOSTS_FORMAT_CAR, v) }
+
+    var hostsFormatPhone: Int
+        get() = sp.getInt(KEY_HOSTS_FORMAT_PHONE, HostsFormat.FULL.ordinal)
+        set(v) = sp.edit { putInt(KEY_HOSTS_FORMAT_PHONE, v) }
+
     /** One stored line, with a retired composite unfolded - see LineContent.RETIRED. */
     private fun spec(primary: Int, secondary: Int): LineSpec =
         LineContent.expandedBy(LineContent.at(primary), LineContent.at(secondary))
@@ -198,7 +265,21 @@ class Prefs(context: Context) {
                 bottom = spec(lineBottomIdle, lineBottomIdle2)
             ),
             artPlaying = ArtContent.at(artPlaying),
-            artIdle = ArtContent.at(artIdle)
+            artIdle = ArtContent.at(artIdle),
+            phone = PhoneLayout(
+                playing = LineSet(
+                    top = spec(phoneTop, phoneTop2),
+                    middle = spec(phoneMiddle, phoneMiddle2),
+                    bottom = spec(phoneBottom, phoneBottom2)
+                ),
+                idle = LineSet(
+                    top = spec(phoneTopIdle, phoneTopIdle2),
+                    middle = spec(phoneMiddleIdle, phoneMiddleIdle2),
+                    bottom = spec(phoneBottomIdle, phoneBottomIdle2)
+                )
+            ),
+            hostsCar = HostsFormat.at(hostsFormatCar, HostsFormat.INITIALS),
+            hostsPhone = HostsFormat.at(hostsFormatPhone, HostsFormat.FULL)
         )
 
     /** Background color of the clock drawn instead of cover art. */
@@ -625,6 +706,25 @@ class Prefs(context: Context) {
         const val KEY_DIAG = "diagnostic_mode"
         const val KEY_DIAG_API = "diagnostic_api_names"
         const val KEY_HOSTS_JOIN = "hosts_join"
+        const val KEY_HOSTS_FORMAT_CAR = "hosts_format_car"
+        const val KEY_HOSTS_FORMAT_PHONE = "hosts_format_phone"
+        const val KEY_PHONE_TOP = "phone_line_top"
+        const val KEY_PHONE_TOP_2 = "phone_line_top_2"
+        const val KEY_PHONE_MIDDLE = "phone_line_middle"
+        const val KEY_PHONE_MIDDLE_2 = "phone_line_middle_2"
+        const val KEY_PHONE_BOTTOM = "phone_line_bottom"
+        const val KEY_PHONE_BOTTOM_2 = "phone_line_bottom_2"
+        const val KEY_PHONE_TOP_IDLE = "phone_line_top_idle"
+        const val KEY_PHONE_TOP_IDLE_2 = "phone_line_top_idle_2"
+        const val KEY_PHONE_MIDDLE_IDLE = "phone_line_middle_idle"
+        const val KEY_PHONE_MIDDLE_IDLE_2 = "phone_line_middle_idle_2"
+        const val KEY_PHONE_BOTTOM_IDLE = "phone_line_bottom_idle"
+        const val KEY_PHONE_BOTTOM_IDLE_2 = "phone_line_bottom_idle_2"
+
+        /** Every key of the phone's own lines - none of them concerns the car. */
+        val PHONE_LINE_KEYS = setOf(
+            KEY_PHONE_TOP, KEY_PHONE_TOP_2, KEY_PHONE_MIDDLE, KEY_PHONE_MIDDLE_2, KEY_PHONE_BOTTOM, KEY_PHONE_BOTTOM_2, KEY_PHONE_TOP_IDLE, KEY_PHONE_TOP_IDLE_2, KEY_PHONE_MIDDLE_IDLE, KEY_PHONE_MIDDLE_IDLE_2, KEY_PHONE_BOTTOM_IDLE, KEY_PHONE_BOTTOM_IDLE_2
+        )
         const val KEY_TRACE = "trace_enabled"
         const val KEY_STRIP_ICY = "strip_icy_in_diagnostic"
         const val KEY_LINE_TOP = "line_top"

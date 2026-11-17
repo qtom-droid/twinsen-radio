@@ -133,7 +133,7 @@ class ArtContentTest {
     @Test
     fun `a drawn clock alone still asks for the minute tick`() {
         val still = LineSet(LineSpec(LineContent.TITLE), LineSpec(LineContent.ARTIST), LineSpec(LineContent.STATION))
-        val noClockAnywhere = Presentation(still, still, ArtContent.COVER, ArtContent.LOGO)
+        val noClockAnywhere = Presentation(still, still, ArtContent.COVER, ArtContent.LOGO, PhoneLayout(still, still))
         assertFalse(noClockAnywhere.needsClock)
 
         assertTrue(noClockAnywhere.copy(artIdle = ArtContent.CLOCK_ANALOG).needsClock)
@@ -169,7 +169,7 @@ class LineSpecTest {
             LineSpec(LineContent.ARTIST),
             LineSpec(LineContent.STATION)
         )
-        val p = Presentation(still, still, ArtContent.COVER, ArtContent.LOGO)
+        val p = Presentation(still, still, ArtContent.COVER, ArtContent.LOGO, PhoneLayout(still, still))
         assertFalse(p.needsClock)
 
         val withDate = still.copy(top = LineSpec(LineContent.TITLE, LineContent.DATE))
@@ -338,5 +338,34 @@ class RetiredCompositeTest {
         assertTrue(Presentation.DEFAULT_PLAYING.shows(LineContent.Part.ALBUM))
         // A retired composite still counts - it carries the record as one of its halves.
         assertTrue(noRecord.copy(top = LineSpec(LineContent.ARTIST_ALBUM)).shows(LineContent.Part.ALBUM))
+    }
+}
+
+/** The phone's own lines - see PhoneLayout. */
+class PhoneLayoutTest {
+
+    private val still = LineSet(LineSpec(LineContent.TITLE), LineSpec(LineContent.ARTIST), LineSpec(LineContent.STATION))
+
+    /**
+     * The programme guide is fetched by the service, which knew only the
+     * dashboard's lines: a programme shown on the phone alone has to make it
+     * fetch the guide too, and refresh it on the minute.
+     */
+    @Test
+    fun `a programme on the phone alone still asks for the guide`() {
+        val car = Presentation(still, still, ArtContent.COVER, ArtContent.LOGO, PhoneLayout(still, still))
+        assertFalse(car.usesProgramme)
+        val hostsOnPhone = car.copy(phone = PhoneLayout(still, still.copy(middle = LineSpec(LineContent.HOSTS))))
+        assertTrue(hostsOnPhone.usesProgramme)
+        assertTrue(hostsOnPhone.needsClock)
+    }
+
+    @Test
+    fun `the default phone screen is the one it always was`() {
+        assertEquals(LineContent.TITLE, PhoneLayout.DEFAULT.playing.top.primary)
+        assertEquals(LineContent.ARTIST, PhoneLayout.DEFAULT.playing.middle.primary)
+        assertEquals(LineContent.ALBUM, PhoneLayout.DEFAULT.playing.bottom.primary)
+        assertEquals(LineContent.PROGRAMME, PhoneLayout.DEFAULT.idle.top.primary)
+        assertEquals(LineContent.HOSTS, PhoneLayout.DEFAULT.idle.middle.primary)
     }
 }

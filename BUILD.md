@@ -266,6 +266,7 @@ drive), `st` (station id) and `e`, the kind of event:
 | `katalog-odrzucony` | the source answered about a different track, so its answer was dropped |
 | `okladka-pobranie` | the cover's picture downloaded by us: `url`, `ms`, `wynik` `jest`/`brak`/`blad`, `http`, `bajty` |
 | `obrazek` | a remote picture the session itself loads (a station logo from the network) failed, or came on a retry |
+| `prowadzacy` | presenters taking turns on the dashboard: the three lines pushed every 2 s, in place of a full `wyslano` |
 | `jakosc`, `net`, `blad` | codec, network, player errors |
 | `stan` | the whole playback state in one line — see below |
 | `srodowisko` | once per run: app standby bucket, battery-optimisation exemption, available audio outputs |

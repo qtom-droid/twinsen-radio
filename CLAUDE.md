@@ -149,6 +149,14 @@ default.
    whether the HDU honours any line break is unknown until tried in the car.
    Once one wins, make it the default and drop the list. Presenters are off
    by default and are no longer clipped by us — only the HDU cuts them.
+8. **Presenters' format on the AID (17.11.2026)** — Options → "Prowadzący na
+   desce": initials with several names (default), or one name every 2 s.
+   Neither seen in the car yet, and the 2-second pushes only run with a head
+   unit attached, so the bench cannot show them; does the AID redraw that
+   often without flicker? Formatting is unit-tested (`HostsTest`) on real
+   RNŚ strings. The phone's playback screen now has its own three lines
+   (Options → "Ekran telefonu"), defaults = the screen as it was with
+   everything on — so the album shows there even if the car hides it.
 
 **Done on 2026-10-30:** the phone's screens follow the dashboard's rules
 instead of a copy of them (news named as news, programme and presenters

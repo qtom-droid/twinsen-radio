@@ -91,9 +91,11 @@
         android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
     <!--
-        Sam wykonawca. Jesli nie miesci sie na jednej linii, wolimy zmniejszyc
-        czcionke (autosize) niz zawijac - przy dwoch liniach nie byloby juz
-        widac, gdzie konczy sie wykonawca a zaczyna plyta na linii ponizej.
+        Wiersz 2 ekranu (domyslnie wykonawca, miedzy utworami prowadzacy).
+        Najpierw zmniejszamy czcionke (autosize), a dopiero potem zawijamy na
+        druga linie: od 17.11.2026 wiersz wybiera sie w Opcjach i bywa w nim
+        kilka nazwisk albo dwie rzeczy po kropce, ktore w jednej linii
+        skurczylyby sie do nieczytelnosci.
     -->
     <TextView
         android:id="@+id/songArtist"
@@ -107,7 +109,7 @@
         android:autoSizeTextType="uniform"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textAppearance="?attr/textAppearanceTitleMedium" />
 
     <!--

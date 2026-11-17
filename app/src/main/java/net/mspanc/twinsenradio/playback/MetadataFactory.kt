@@ -5,12 +5,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaMetadata
 import net.mspanc.twinsenradio.R
 import net.mspanc.twinsenradio.data.ArtContent
 import net.mspanc.twinsenradio.data.ArtworkMode
 import net.mspanc.twinsenradio.data.ClockColors
+import net.mspanc.twinsenradio.data.Hosts
+import net.mspanc.twinsenradio.data.HostsFormat
 import net.mspanc.twinsenradio.data.HostsJoin
 import net.mspanc.twinsenradio.data.LineContent
 import net.mspanc.twinsenradio.data.LineSpec
@@ -282,18 +285,22 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         info: CoverArtLookup.TrackInfo?,
         title: String,
         artist: String,
-        onAir: OnAir?
+        onAir: OnAir?,
+        target: Target = Target.CAR
     ): String {
-        val first = lineText(spec.primary, station, now, info, title, artist, onAir)
+        val first = lineText(spec.primary, station, now, info, title, artist, onAir, target)
         // The picker offers everything in both halves, so the same thing can be
         // picked twice - and "Godzina · data" next to "Data" printed the date
         // twice, which reads as a fault rather than a layout. Overlap, not
         // equality: the two entries that did that were never the same entry.
         if (spec.secondary.overlaps(spec.primary)) return first
-        val second = shortenSecond(spec.secondary, lineText(spec.secondary, station, now, info, title, artist, onAir))
+        val secondText = lineText(spec.secondary, station, now, info, title, artist, onAir, target)
+        // The budget is the dashboard's; the phone's screen has room for it all.
+        val second = if (target == Target.CAR) shortenSecond(spec.secondary, secondText) else secondText
         // The programme with its presenters takes the joiner being tried in the
-        // car - see [HostsJoin]. Every other pair keeps the dot.
-        val join = if (setOf(spec.primary, spec.secondary) == PROGRAMME_HOSTS) {
+        // car - see [HostsJoin]. Every other pair keeps the dot, and so does
+        // the phone, which wraps on its own.
+        val join = if (target == Target.CAR && setOf(spec.primary, spec.secondary) == PROGRAMME_HOSTS) {
             HostsJoin.at(prefs.hostsJoin).separator
         } else {
             JOIN
@@ -354,7 +361,8 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         info: CoverArtLookup.TrackInfo?,
         title: String,
         artist: String,
-        onAir: OnAir?
+        onAir: OnAir?,
+        target: Target = Target.CAR
     ): String = when (content) {
         LineContent.CLOCK -> clockText()
         LineContent.DATE -> dateText()
@@ -371,7 +379,9 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         // record has its own description, so there the line stays empty.
         LineContent.PROGRAMME ->
             onAir?.name ?: if (now?.isRealSong == true) "" else stationSaysLine(now)
-        LineContent.HOSTS -> onAir?.hosts.orEmpty()
+        // Each screen its own way - see [HostsFormat]: the AID's middle line
+        // holds a name and a half, the phone the whole list.
+        LineContent.HOSTS -> Hosts.format(onAir?.hosts.orEmpty(), hostsFormat(target), SystemClock.elapsedRealtime())
         // Empty without a track, not the slogan: a line set to "Tytul utworu"
         // repeated the slogan from "Slogan stacji" with nothing in the settings
         // to explain why (04.11.2026). What the station says has its own entry.
@@ -406,6 +416,48 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
                 // Outside of a track there's nothing to join - show the same thing as the title line
                 titleLine(now, title)
             }
+    }
+
+    /** Which screen a line is being written for. */
+    private enum class Target { CAR, PHONE }
+
+    private fun hostsFormat(target: Target): HostsFormat {
+        val p = prefs.presentation
+        return if (target == Target.CAR) p.hostsCar else p.hostsPhone
+    }
+
+    /**
+     * The phone's playback screen: its three lines, by its own layout - see
+     * [net.mspanc.twinsenradio.data.PhoneLayout]. Assembled by the same
+     * functions as the dashboard's, so an entry means the same thing on both;
+     * only the dashboard's length budget and its programme joiner stay in the car.
+     */
+    fun phoneLines(station: Station, now: NowPlaying?, info: CoverArtLookup.TrackInfo?, onAir: OnAir?): PhoneText {
+        val lines = prefs.presentation.phone.setFor(now?.isRealSong == true)
+        val title = now?.let { displayTitle(it, info) }.orEmpty()
+        val artist = now?.let { displayArtist(it, info) }.orEmpty()
+        fun line(spec: LineSpec) = lineOf(spec, station, now, info, title, artist, onAir, Target.PHONE)
+        return PhoneText(title = line(lines.top), artist = line(lines.middle), album = line(lines.bottom))
+    }
+
+    /**
+     * Whether the dashboard's lines change on their own right now - presenters
+     * taking turns ([HostsFormat.ROTATE]) - and so want pushing every
+     * [Hosts.ROTATE_MS]. Only with a head unit attached: the notification
+     * shade is no reason to send the session anything every two seconds.
+     */
+    fun carRotates(now: NowPlaying?, onAir: OnAir?): Boolean {
+        if (prefs.diagnosticMode || !carAttached) return false
+        val p = prefs.presentation
+        return p.setFor(now?.isRealSong == true).shows(LineContent.Part.HOSTS) &&
+            Hosts.rotates(onAir?.hosts.orEmpty(), p.hostsCar)
+    }
+
+    /** The same for the phone's playback screen, which redraws itself. */
+    fun phoneRotates(now: NowPlaying?, onAir: OnAir?): Boolean {
+        val p = prefs.presentation
+        return p.phone.setFor(now?.isRealSong == true).shows(LineContent.Part.HOSTS) &&
+            Hosts.rotates(onAir?.hosts.orEmpty(), p.hostsPhone)
     }
 
     /**
@@ -597,8 +649,9 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         const val AD_LABEL = "Reklama"
 
         /**
-         * What the phone's playback screen shows under the station name: a big
-         * line, a smaller one under it, and the record.
+         * What the mini player under the station list shows. The full playback
+         * screen has had its own lines since 17.11.2026 - see [phoneLines]; the
+         * bar, one line of room, still follows the dashboard as below.
          *
          * The phone's screen has its own shape, but not its own rules. It used to
          * keep a copy of them, and the copy drifted: the dashboard learned to call

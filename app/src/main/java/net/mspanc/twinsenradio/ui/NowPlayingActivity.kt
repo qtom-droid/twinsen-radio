@@ -2,6 +2,9 @@ package net.mspanc.twinsenradio.ui
 
 import android.content.ComponentName
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
@@ -13,6 +16,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.launch
 import net.mspanc.twinsenradio.R
+import net.mspanc.twinsenradio.data.Hosts
 import net.mspanc.twinsenradio.data.Prefs
 import net.mspanc.twinsenradio.data.Station
 import net.mspanc.twinsenradio.data.StationRepository
@@ -40,6 +44,10 @@ class NowPlayingActivity : AppCompatActivity() {
 
     /** The station on screen - the one playing, or before play the one play would start. */
     private var shown: Station? = null
+
+    private var started = false
+    private val ticker = Handler(Looper.getMainLooper())
+    private val tick = Runnable { render() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +96,7 @@ class NowPlayingActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        started = true
         val token = SessionToken(this, ComponentName(this, RadioService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         future.addListener({
@@ -105,9 +114,28 @@ class NowPlayingActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        started = false
+        ticker.removeCallbacks(tick)
         controller?.release()
         controller = null
         super.onStop()
+    }
+
+    /**
+     * Redraws the lines when time alone changes them: presenters taking turns
+     * every two seconds, or a clock on the minute. The service's own minute
+     * tick says nothing to this screen when the car shows no clock, and the
+     * phone's lines are chosen apart from the car's.
+     */
+    private fun scheduleTick(now: net.mspanc.twinsenradio.playback.NowPlaying?, onAir: net.mspanc.twinsenradio.playback.OnAir?) {
+        ticker.removeCallbacks(tick)
+        if (!started) return
+        val delay = if (metadata.phoneRotates(now, onAir)) {
+            Hosts.ROTATE_MS - SystemClock.elapsedRealtime() % Hosts.ROTATE_MS + 20
+        } else {
+            60_000L - System.currentTimeMillis() % 60_000L + 100
+        }
+        ticker.postDelayed(tick, delay)
     }
 
     /**
@@ -181,13 +209,10 @@ class NowPlayingActivity : AppCompatActivity() {
 
         b.stationName.text = station?.name ?: getString(R.string.nothing_playing)
 
-        // The rules are the dashboard's, not a copy of them - see forPhone.
+        // The screen's own three lines (17.11.2026) - see MetadataFactory.phoneLines.
         val onAir = if (joining) null else PlaybackStatusBus.onAir.value
         val text = if (playing != null) {
-            MetadataFactory.forPhone(
-                now, PlaybackStatusBus.trackInfo.value, onAir, prefs.presentation, prefs.enrichWithYear,
-                station?.slashMayBeAlbum == true
-            )
+            metadata.phoneLines(playing, now, PlaybackStatusBus.trackInfo.value, onAir)
         } else {
             PhoneText(station?.let { prefs.slogan(it.id) }.orEmpty(), "", "")
         }
@@ -241,6 +266,7 @@ class NowPlayingActivity : AppCompatActivity() {
         // with the bitrate, so the status says only what the player is doing.
         b.status.text = statusText
         renderBitrate(station)
+        scheduleTick(now, onAir)
         b.playPause.setImageResource(
             if (controller?.isPlaying == true) android.R.drawable.ic_media_pause
             else android.R.drawable.ic_media_play

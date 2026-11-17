@@ -287,6 +287,47 @@ enum class HostsJoin(val label: String, val separator: String) {
 }
 
 /**
+ * The three lines of the phone's playback screen, per state - chosen apart
+ * from the dashboard's (user's call, 17.11.2026).
+ *
+ * They used to follow the dashboard: whatever the car showed, the phone showed
+ * in its own shape. But the two screens want different things - the AID's
+ * middle line holds a name and a half, the phone has room for a whole sentence -
+ * and a layout made to fit one was a compromise on the other.
+ *
+ * The defaults are what the screen showed before, with everything on: title,
+ * artist and record over a song; the programme and its presenters between
+ * songs.
+ */
+data class PhoneLayout(val playing: LineSet, val idle: LineSet) {
+    fun setFor(trackPlaying: Boolean): LineSet = if (trackPlaying) playing else idle
+
+    companion object {
+        val DEFAULT_PLAYING = LineSet(
+            top = LineSpec(LineContent.TITLE),
+            middle = LineSpec(LineContent.ARTIST),
+            bottom = LineSpec(LineContent.ALBUM)
+        )
+        val DEFAULT_IDLE = LineSet(
+            top = LineSpec(LineContent.PROGRAMME),
+            middle = LineSpec(LineContent.HOSTS),
+            bottom = LineSpec(LineContent.EMPTY)
+        )
+        val DEFAULT = PhoneLayout(DEFAULT_PLAYING, DEFAULT_IDLE)
+    }
+}
+
+/**
+ * A line of the phone's playback screen, from the top - named for how it is
+ * drawn there, not for the dashboard field it has nothing to do with.
+ */
+enum class PhoneLine(val label: String, val hint: String) {
+    TOP("Wiersz 1 — duży", "Największy napis pod nazwą stacji."),
+    MIDDLE("Wiersz 2 — średni", "Pod nim, mniejszą czcionką."),
+    BOTTOM("Wiersz 3 — mały", "Najmniejszy; pusty znika z ekranu.")
+}
+
+/**
  * Which line on the dashboard. Order as on the AID, from the top.
  */
 enum class Line(val label: String, val hint: String) {
@@ -371,7 +412,12 @@ data class Presentation(
     val idle: LineSet,
     /** The picture slot, chosen per state just like the lines. */
     val artPlaying: ArtContent,
-    val artIdle: ArtContent
+    val artIdle: ArtContent,
+    /** The phone's playback screen - its own three lines, see [PhoneLayout]. */
+    val phone: PhoneLayout = PhoneLayout.DEFAULT,
+    /** How the presenters are written on the dashboard, and on the phone. */
+    val hostsCar: HostsFormat = HostsFormat.INITIALS,
+    val hostsPhone: HostsFormat = HostsFormat.FULL
 ) {
     fun artFor(trackPlaying: Boolean): ArtContent = if (trackPlaying) artPlaying else artIdle
 
@@ -404,7 +450,10 @@ data class Presentation(
      */
     val usesProgramme: Boolean
         get() = listOf(artPlaying, artIdle).any { it == ArtContent.HOST_PHOTO } ||
-            listOf(playing, idle).any { it.shows(LineContent.Part.PROGRAMME) || it.shows(LineContent.Part.HOSTS) }
+            // The phone's lines too: the guide is fetched by the service, and
+            // a programme shown only on the phone still has to come from it.
+            listOf(playing, idle, phone.playing, phone.idle)
+                .any { it.shows(LineContent.Part.PROGRAMME) || it.shows(LineContent.Part.HOSTS) }
 
     companion object {
         /**

@@ -12,7 +12,9 @@ import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 import net.mspanc.twinsenradio.R
 import net.mspanc.twinsenradio.data.ArtContent
+import net.mspanc.twinsenradio.data.HostsFormat
 import net.mspanc.twinsenradio.data.HostsJoin
+import net.mspanc.twinsenradio.data.PhoneLine
 import net.mspanc.twinsenradio.data.TrackEnd
 import net.mspanc.twinsenradio.data.ArtworkMode
 import net.mspanc.twinsenradio.data.BufferProfile
@@ -55,14 +57,21 @@ class SettingsActivity : AppCompatActivity() {
         bindPair(b.tilLineTopIdle, b.ddLineTopIdle, b.ddLineTopIdle2, Line.TOP, LineContent.WHEN_IDLE, prefs.lineTopIdle, prefs.lineTopIdle2)
         bindPair(b.tilLineMiddleIdle, b.ddLineMiddleIdle, b.ddLineMiddleIdle2, Line.MIDDLE, LineContent.WHEN_IDLE, prefs.lineMiddleIdle, prefs.lineMiddleIdle2)
         bindPair(b.tilLineBottomIdle, b.ddLineBottomIdle, b.ddLineBottomIdle2, Line.BOTTOM, LineContent.WHEN_IDLE, prefs.lineBottomIdle, prefs.lineBottomIdle2)
+        bind(b.ddHostsCar, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatCar, HostsFormat.INITIALS).ordinal)
+
+        // --- the phone's playback screen -------------------------------------
+        // Its own three lines, from the same entries - see PhoneLayout.
+        bindPair(b.tilPhoneTop, b.ddPhoneTop, b.ddPhoneTop2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_PLAYING, prefs.phoneTop, prefs.phoneTop2)
+        bindPair(b.tilPhoneMiddle, b.ddPhoneMiddle, b.ddPhoneMiddle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_PLAYING, prefs.phoneMiddle, prefs.phoneMiddle2)
+        bindPair(b.tilPhoneBottom, b.ddPhoneBottom, b.ddPhoneBottom2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_PLAYING, prefs.phoneBottom, prefs.phoneBottom2)
+        bindPair(b.tilPhoneTopIdle, b.ddPhoneTopIdle, b.ddPhoneTopIdle2, PhoneLine.TOP.label, PhoneLine.TOP.hint, LineContent.WHEN_IDLE, prefs.phoneTopIdle, prefs.phoneTopIdle2)
+        bindPair(b.tilPhoneMiddleIdle, b.ddPhoneMiddleIdle, b.ddPhoneMiddleIdle2, PhoneLine.MIDDLE.label, PhoneLine.MIDDLE.hint, LineContent.WHEN_IDLE, prefs.phoneMiddleIdle, prefs.phoneMiddleIdle2)
+        bindPair(b.tilPhoneBottomIdle, b.ddPhoneBottomIdle, b.ddPhoneBottomIdle2, PhoneLine.BOTTOM.label, PhoneLine.BOTTOM.hint, LineContent.WHEN_IDLE, prefs.phoneBottomIdle, prefs.phoneBottomIdle2)
+        bind(b.ddHostsPhone, HostsFormat.LABELS, HostsFormat.at(prefs.hostsFormatPhone, HostsFormat.FULL).ordinal)
         // The "· album" options' labels spell out whether they'll carry a year -
         // keep that in sync with the switch without losing what's already picked.
         b.swEnrich.setOnCheckedChangeListener { _, checked ->
-            listOf(
-                b.ddLineTop, b.ddLineMiddle, b.ddLineBottom, b.ddLineTop2, b.ddLineMiddle2, b.ddLineBottom2,
-                b.ddLineTopIdle, b.ddLineMiddleIdle, b.ddLineBottomIdle,
-                b.ddLineTopIdle2, b.ddLineMiddleIdle2, b.ddLineBottomIdle2
-            ).forEach { bind(it, LineContent.labels(lineChoices[it.id].orEmpty(), checked), pick(it)) }
+            (carLineDropdowns() + phoneLineDropdowns()).forEach { bind(it, LineContent.labels(lineChoices[it.id].orEmpty(), checked), pick(it)) }
         }
 
         // --- artwork -------------------------------------------------------
@@ -185,9 +194,20 @@ class SettingsActivity : AppCompatActivity() {
         choices: List<LineContent>,
         selectedPrimary: Int,
         selectedSecondary: Int
+    ) = bindPair(layout, primary, secondary, line.label, line.hint, choices, selectedPrimary, selectedSecondary)
+
+    private fun bindPair(
+        layout: TextInputLayout,
+        primary: MaterialAutoCompleteTextView,
+        secondary: MaterialAutoCompleteTextView,
+        label: String,
+        hint: String,
+        choices: List<LineContent>,
+        selectedPrimary: Int,
+        selectedSecondary: Int
     ) {
-        layout.hint = line.label
-        layout.helperText = line.hint
+        layout.hint = label
+        layout.helperText = hint
         layout.isHelperTextEnabled = true
         // A retired composite is unfolded here exactly as it is when the
         // service reads it, so the screen shows what the car shows. Without
@@ -200,6 +220,18 @@ class SettingsActivity : AppCompatActivity() {
         bindChoices(primary, choices, spec.primary.ordinal)
         bindChoices(secondary, choices, spec.secondary.ordinal, LineContent.EMPTY)
     }
+
+    private fun carLineDropdowns() = listOf(
+        b.ddLineTop, b.ddLineMiddle, b.ddLineBottom, b.ddLineTop2, b.ddLineMiddle2, b.ddLineBottom2,
+        b.ddLineTopIdle, b.ddLineMiddleIdle, b.ddLineBottomIdle,
+        b.ddLineTopIdle2, b.ddLineMiddleIdle2, b.ddLineBottomIdle2
+    )
+
+    private fun phoneLineDropdowns() = listOf(
+        b.ddPhoneTop, b.ddPhoneMiddle, b.ddPhoneBottom, b.ddPhoneTop2, b.ddPhoneMiddle2, b.ddPhoneBottom2,
+        b.ddPhoneTopIdle, b.ddPhoneMiddleIdle, b.ddPhoneBottomIdle,
+        b.ddPhoneTopIdle2, b.ddPhoneMiddleIdle2, b.ddPhoneBottomIdle2
+    )
 
     /** A dropdown's list is a list of choices, not suggestions: it never narrows. */
     private inner class UnfilteredAdapter(private val labels: List<String>) :
@@ -336,7 +368,22 @@ class SettingsActivity : AppCompatActivity() {
         prefs.lineTopIdle2 = pickLine(b.ddLineTopIdle2)
         prefs.lineMiddleIdle2 = pickLine(b.ddLineMiddleIdle2)
         prefs.lineBottomIdle2 = pickLine(b.ddLineBottomIdle2)
+        prefs.hostsFormatCar = pick(b.ddHostsCar)
         prefs.enrichWithYear = b.swEnrich.isChecked
+
+        prefs.phoneTop = pickLine(b.ddPhoneTop)
+        prefs.phoneTop2 = pickLine(b.ddPhoneTop2)
+        prefs.phoneMiddle = pickLine(b.ddPhoneMiddle)
+        prefs.phoneMiddle2 = pickLine(b.ddPhoneMiddle2)
+        prefs.phoneBottom = pickLine(b.ddPhoneBottom)
+        prefs.phoneBottom2 = pickLine(b.ddPhoneBottom2)
+        prefs.phoneTopIdle = pickLine(b.ddPhoneTopIdle)
+        prefs.phoneTopIdle2 = pickLine(b.ddPhoneTopIdle2)
+        prefs.phoneMiddleIdle = pickLine(b.ddPhoneMiddleIdle)
+        prefs.phoneMiddleIdle2 = pickLine(b.ddPhoneMiddleIdle2)
+        prefs.phoneBottomIdle = pickLine(b.ddPhoneBottomIdle)
+        prefs.phoneBottomIdle2 = pickLine(b.ddPhoneBottomIdle2)
+        prefs.hostsFormatPhone = pick(b.ddHostsPhone)
 
         prefs.artPlaying = pickArt(b.ddArtPlaying).ordinal
         prefs.artIdle = pickArt(b.ddArtIdle).ordinal
