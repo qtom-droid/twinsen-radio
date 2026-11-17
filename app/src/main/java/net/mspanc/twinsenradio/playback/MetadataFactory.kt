@@ -285,11 +285,10 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         onAir: OnAir?
     ): String {
         val first = lineText(spec.primary, station, now, info, title, artist, onAir)
-        // The picker won't offer a second half that repeats the first, but a
-        // stored pair can outlive the version that wrote it - and "Godzina ·
-        // data" next to "Data" printed the date twice, which reads as a fault
-        // rather than a layout. Overlap, not equality: the two entries that did
-        // that were never the same entry.
+        // The picker offers everything in both halves, so the same thing can be
+        // picked twice - and "Godzina · data" next to "Data" printed the date
+        // twice, which reads as a fault rather than a layout. Overlap, not
+        // equality: the two entries that did that were never the same entry.
         if (spec.secondary.overlaps(spec.primary)) return first
         val second = shortenSecond(spec.secondary, lineText(spec.secondary, station, now, info, title, artist, onAir))
         // The programme with its presenters takes the joiner being tried in the
@@ -343,11 +342,10 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
     /**
      * The content of a single description line.
      *
-     * The track-shaped entries still check [NowPlaying.isRealSong] even though
-     * the picker no longer offers them for the between-tracks layout. A stored
-     * choice outlives the version that wrote it, and a line reading the previous
-     * song's title over an ad break is the exact fault this split was made to
-     * remove - so the guard stays as a floor under the settings.
+     * The track-shaped entries check [NowPlaying.isRealSong] because the picker
+     * offers them between tracks too. A line reading the previous song's title
+     * over an ad break is the exact fault the split into two layouts was made
+     * to remove - so without a track they say nothing.
      */
     private fun lineText(
         content: LineContent,
@@ -374,7 +372,10 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         LineContent.PROGRAMME ->
             onAir?.name ?: if (now?.isRealSong == true) "" else stationSaysLine(now)
         LineContent.HOSTS -> onAir?.hosts.orEmpty()
-        LineContent.TITLE -> titleLine(now, title)
+        // Empty without a track, not the slogan: a line set to "Tytul utworu"
+        // repeated the slogan from "Slogan stacji" with nothing in the settings
+        // to explain why (04.11.2026). What the station says has its own entry.
+        LineContent.TITLE -> if (now?.isRealSong == true) title else ""
         // Without the album RMF tacks onto the artist ("Wiktoria Kida / Ksiega"):
         // that has a line of its own now, and next to it the record was named
         // twice. The phone has always cut it the same way.

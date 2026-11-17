@@ -89,7 +89,7 @@
     <string name="opt_sec_browse">Listy w Android Auto</string>
     <string name="opt_sec_stream">Strumień i własne stacje</string>
     <string name="opt_lines_intro">Każdy wiersz może nieść dwie rzeczy, złączone kropką — drugi człon zostaw pusty, żeby wiersz był pojedynczy. Zmierzone w Passacie: Active Info Display pokazuje trzy wiersze, ekran centralny — pierwszy i trzeci. Wiersz środkowy widać wyłącznie na AID. Pola są wspólne, więc tego, co wstawisz w wiersz 1 lub 3, nie da się ukryć przed ekranem centralnym.</string>
-    <string name="opt_lines_idle_intro">Reklama, zapowiedź stacji albo cisza — wtedy nie ma tytułu ani wykonawcy, więc te same trzy wiersze dostają osobny zestaw. Lista zawiera tylko to, co aplikacja w tej chwili wie.</string>
+    <string name="opt_lines_idle_intro">Reklama, zapowiedź stacji albo cisza — wtedy nie ma tytułu ani wykonawcy, więc te same trzy wiersze dostają osobny zestaw. Wybór jest ten sam co wyżej; wpis, który w tym stanie nie ma nic do powiedzenia, daje pusty wiersz.</string>
     <string name="opt_art_intro">Kwadrat obok opisu — na AID i na ekranie centralnym. Tak jak wiersze, ustawiany osobno dla grającego utworu i dla przerwy. Ekran odtwarzania w telefonie pokazuje to samo, zegar też; tylko powiadomienie zamiast zegara dostaje okładkę lub logo.</string>
     <string name="opt_art_playing">Gdy leci utwór</string>
     <string name="opt_art_idle">Gdy nie leci utwór</string>

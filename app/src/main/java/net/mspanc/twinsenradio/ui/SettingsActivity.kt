@@ -3,6 +3,7 @@ package net.mspanc.twinsenradio.ui
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Filter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -56,10 +57,12 @@ class SettingsActivity : AppCompatActivity() {
         bindPair(b.tilLineBottomIdle, b.ddLineBottomIdle, b.ddLineBottomIdle2, Line.BOTTOM, LineContent.WHEN_IDLE, prefs.lineBottomIdle, prefs.lineBottomIdle2)
         // The "· album" options' labels spell out whether they'll carry a year -
         // keep that in sync with the switch without losing what's already picked.
-        // Only the playing set has those entries; the other list is unaffected.
         b.swEnrich.setOnCheckedChangeListener { _, checked ->
-            listOf(b.ddLineTop, b.ddLineMiddle, b.ddLineBottom, b.ddLineTop2, b.ddLineMiddle2, b.ddLineBottom2)
-                .forEach { bind(it, LineContent.labels(lineChoices[it.id].orEmpty(), checked), pick(it)) }
+            listOf(
+                b.ddLineTop, b.ddLineMiddle, b.ddLineBottom, b.ddLineTop2, b.ddLineMiddle2, b.ddLineBottom2,
+                b.ddLineTopIdle, b.ddLineMiddleIdle, b.ddLineBottomIdle,
+                b.ddLineTopIdle2, b.ddLineMiddleIdle2, b.ddLineBottomIdle2
+            ).forEach { bind(it, LineContent.labels(lineChoices[it.id].orEmpty(), checked), pick(it)) }
         }
 
         // --- artwork -------------------------------------------------------
@@ -133,9 +136,14 @@ class SettingsActivity : AppCompatActivity() {
         onPick: (Int) -> Unit = {}
     ) {
         val index = selected.coerceIn(labels.indices)
-        dropdown.setAdapter(
-            ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
-        )
+        // Recreating the screen - which the car's connection does - restores
+        // the field's text, and restored text runs the list through its filter.
+        // What was left was one entry at position 0, and that position was then
+        // saved as the first entry of the full list (seen in the car, 04.11.2026:
+        // no choice in the list, and a line quietly set to "Tytul utworu"). Our
+        // own state is kept by [onSaveInstanceState]; the view must not keep any.
+        dropdown.isSaveEnabled = false
+        dropdown.setAdapter(UnfilteredAdapter(labels))
         dropdown.setText(labels[index], false)
         chosen[dropdown.id] = index
         dropdown.setOnItemClickListener { _, _, position, _ ->
@@ -149,28 +157,25 @@ class SettingsActivity : AppCompatActivity() {
         dropdown: MaterialAutoCompleteTextView,
         choices: List<LineContent>,
         selected: Int,
-        fallback: LineContent = choices.firstOrNull() ?: LineContent.EMPTY,
-        onPick: (Int) -> Unit = {}
+        fallback: LineContent = choices.firstOrNull() ?: LineContent.EMPTY
     ) {
         lineChoices[dropdown.id] = choices
-        // A value this list doesn't offer - an old setting, one saved by a later
-        // version, or the entry that just stopped being compatible with the
-        // other half of this line - lands on [fallback] rather than on whatever
-        // happens to sit at that index.
+        // A value this list doesn't offer - an old setting, or one saved by a
+        // later version - lands on [fallback] rather than on whatever happens
+        // to sit at that index.
         val position = choices.indexOf(LineContent.at(selected))
             .takeIf { it >= 0 }
             ?: choices.indexOf(fallback).coerceAtLeast(0)
-        bind(dropdown, LineContent.labels(choices, b.swEnrich.isChecked), position, onPick)
+        bind(dropdown, LineContent.labels(choices, b.swEnrich.isChecked), position)
     }
 
     /**
      * Binds one line: what it carries, and what it carries after the dot.
      *
-     * The second list never offers what the first one is already showing -
-     * a line reading "18:48 · 18:48" is not a layout anybody wants, and
-     * leaving it selectable would mean explaining why it does nothing. So the
-     * second list is rebuilt whenever the first changes, and if the choice it
-     * was holding is the one that just disappeared, it drops to "Puste".
+     * Both lists offer everything (user's call, 04.11.2026). The second one
+     * used to hide what the first was showing, which took entries away from a
+     * list promised to be complete. Picking the same thing twice is harmless:
+     * [net.mspanc.twinsenradio.playback.MetadataFactory] shows it once.
      */
     private fun bindPair(
         layout: TextInputLayout,
@@ -181,13 +186,6 @@ class SettingsActivity : AppCompatActivity() {
         selectedPrimary: Int,
         selectedSecondary: Int
     ) {
-        fun rebuildSecondary(keep: Int) {
-            val taken = LineContent.at(pickLine(primary))
-            // A second half that no longer fits drops to "Puste" rather than to
-            // whatever tops the shortened list - silence is the safe default here.
-            bindChoices(secondary, choices.filterNot { it.overlaps(taken) }, keep, LineContent.EMPTY)
-        }
-
         layout.hint = line.label
         layout.helperText = line.hint
         layout.isHelperTextEnabled = true
@@ -199,8 +197,54 @@ class SettingsActivity : AppCompatActivity() {
             LineContent.at(selectedPrimary),
             LineContent.at(selectedSecondary)
         )
-        bindChoices(primary, choices, spec.primary.ordinal) { rebuildSecondary(pickLine(secondary)) }
-        rebuildSecondary(spec.secondary.ordinal)
+        bindChoices(primary, choices, spec.primary.ordinal)
+        bindChoices(secondary, choices, spec.secondary.ordinal, LineContent.EMPTY)
+    }
+
+    /** A dropdown's list is a list of choices, not suggestions: it never narrows. */
+    private inner class UnfilteredAdapter(private val labels: List<String>) :
+        ArrayAdapter<String>(this@SettingsActivity, android.R.layout.simple_list_item_1, labels) {
+        private val everything = object : Filter() {
+            override fun performFiltering(constraint: CharSequence?) =
+                FilterResults().apply {
+                    values = labels
+                    count = labels.size
+                }
+
+            override fun publishResults(constraint: CharSequence?, results: FilterResults?) =
+                notifyDataSetChanged()
+
+            override fun convertResultToString(resultValue: Any?) = resultValue as? String ?: ""
+        }
+
+        override fun getFilter(): Filter = everything
+    }
+
+    /**
+     * The picks not saved yet survive the screen being recreated. The fields
+     * don't keep their own text any more - see [bind] - so it is put back here,
+     * from the position, and can't disagree with what a save would write.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val ids = chosen.keys.toIntArray()
+        outState.putIntArray(STATE_IDS, ids)
+        outState.putIntArray(STATE_PICKS, IntArray(ids.size) { chosen.getValue(ids[it]) })
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        val ids = savedInstanceState.getIntArray(STATE_IDS) ?: return
+        val picks = savedInstanceState.getIntArray(STATE_PICKS) ?: return
+        ids.zip(picks.asIterable()).forEach { (id, position) ->
+            val dropdown = findViewById<MaterialAutoCompleteTextView>(id) ?: return@forEach
+            val label = dropdown.adapter?.takeIf { position < it.count }?.getItem(position) as? String
+                ?: return@forEach
+            chosen[id] = position
+            dropdown.setText(label, false)
+        }
+        updateClockOptionsEnabled()
+        updateTrackEndOptionsEnabled()
     }
 
     /** Turns a dropdown's position back into the ordinal that gets stored. */
@@ -319,5 +363,10 @@ class SettingsActivity : AppCompatActivity() {
             StationRepository.get(this@SettingsActivity).refreshUserLists(force = true)
             Toast.makeText(this@SettingsActivity, R.string.opt_saved, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private companion object {
+        const val STATE_IDS = "chosen_ids"
+        const val STATE_PICKS = "chosen_picks"
     }
 }
