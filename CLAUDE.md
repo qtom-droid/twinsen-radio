@@ -49,7 +49,9 @@ a real stumble.
 * **Keep the screen awake while working, and put it back afterwards.** A
   session driven by coordinates falls apart the moment the display sleeps or
   the keyguard appears, and every tap after that lands nowhere — which reads
-  as a broken app rather than a dark screen. So at the start:
+  as a broken app rather than a dark screen. So at the start of **every**
+  task — before the first file is read, even when the task looks like pure
+  code work, because it ends in an install on the phone anyway:
 
   ```powershell
   adb shell settings get system screen_off_timeout   # write this down FIRST
@@ -159,6 +161,11 @@ default.
    RNŚ strings. The phone's playback screen now has its own three lines
    (Options → "Ekran telefonu"), defaults = the screen as it was with
    everything on — so the album shows there even if the car hides it.
+9. **Renaming from the list (25.11.2026)** — a long press on a row; any
+   station, built-in ones included. A typed name goes to the dashboard as
+   typed (`StationNames.shortest` skips it). Seen on the phone: the dialog
+   opens with the name and the original. Not yet seen: a saved name on the
+   list, in AA and on the AID.
 
 **Done on 2026-10-30:** the phone's screens follow the dashboard's rules
 instead of a copy of them (news named as news, programme and presenters

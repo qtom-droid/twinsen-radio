@@ -68,7 +68,11 @@ class MainActivity : AppCompatActivity() {
             onAction = { prefs.toggleFavourite(it.id) },
             // The logo leads to details. Tapping the row itself keeps playing - that's
             // the most common action and there's no reason to make it harder.
-            onLogoClick = { startActivity(StationInfoActivity.intent(this, it)) }
+            onLogoClick = { startActivity(StationInfoActivity.intent(this, it)) },
+            // Renaming lives on the list itself: the name is what's being looked
+            // at when it turns out too long, and the details screen behind the
+            // logo is not where anyone thinks to look for it.
+            onLongClick = { RenameDialog.show(this, prefs, it) { refreshList() } }
         )
         b.list.layoutManager = LinearLayoutManager(this)
         b.list.adapter = adapter

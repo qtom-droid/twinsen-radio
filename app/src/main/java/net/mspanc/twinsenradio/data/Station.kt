@@ -41,10 +41,10 @@ data class Station(
     val logoUrl: String? = null,
     val source: Source = Source.BUILT_IN,
     /**
-     * The name exactly as radio-browser gave it, when [name] no longer matches
-     * it. Only the station's details screen shows this - it's the answer to
-     * "why is this station called that", and the thing to fall back on if a
-     * rename turns out worse than the original.
+     * The name exactly as its source gave it - radio-browser, stations.json, an
+     * M3U list - when [name] no longer matches it. Only the station's details
+     * screen shows this - it's the answer to "why is this station called that",
+     * and the thing to fall back on if a rename turns out worse than the original.
      */
     val catalogName: String? = null,
     /** Whether [name] is one the user typed, as opposed to one we shortened. */
@@ -71,6 +71,17 @@ data class Station(
      */
     val slashMayBeAlbum: Boolean = false
 ) {
+    /**
+     * The name the station goes by on air, whatever the user renamed it to.
+     *
+     * The stream's own words are matched against this - "Radio Nowy Swiat -
+     * slogan" must still be read as the station talking about itself after it
+     * has been renamed "RNS", or the slogan turns into a song by "Radio Nowy
+     * Swiat". Before any rename it is [name] itself, so nothing changes for a
+     * station nobody touched.
+     */
+    val onAirName: String get() = if (renamed) catalogName ?: name else name
+
     /** Polish repertoire is looked up in the Polish iTunes store first. */
     val isPolish: Boolean get() = country.equals("PL", ignoreCase = true)
 

@@ -400,6 +400,18 @@ class RadioService : MediaLibraryService() {
                 notifyBrowseNodesChanged(NODE_ALL, NODE_GENRES)
             }
         }
+
+        // A rename shows wherever the station does - every node, and the
+        // dashboard right now if it is the one on air. Emitted after the write,
+        // so the repository has already dropped its list by the time we ask.
+        scope.launch {
+            Prefs.renamedFlow.collect { id ->
+                if (!this@RadioService::session.isInitialized) return@collect
+                Log.i(TAG, "zmieniono nazwe stacji $id - odswiezam wezly")
+                notifyBrowseNodesChanged(*BROWSE_NODES.toTypedArray())
+                if (PlaybackStatusBus.stationId.value == id) refreshCurrentMetadata(force = true, why = "nazwa")
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
@@ -803,7 +815,7 @@ class RadioService : MediaLibraryService() {
         // the stale deadline - see [positionUnknown].
         if (gapMs != null) positionUnknown = false
 
-        val stationName = player.currentMediaItem?.mediaId?.let { repo.byMediaId(it)?.name }
+        val stationName = player.currentMediaItem?.mediaId?.let { repo.byMediaId(it)?.onAirName }
         val now = NowPlaying.parse(title, stationName, rawBlock)
         Log.i(
             TAG_ICY,
@@ -985,7 +997,7 @@ class RadioService : MediaLibraryService() {
      * tell us.
      */
     private fun witness(source: StreamWitness.Source, title: String?, rawBlock: String) {
-        val stationName = player.currentMediaItem?.mediaId?.let { repo.byMediaId(it)?.name }
+        val stationName = player.currentMediaItem?.mediaId?.let { repo.byMediaId(it)?.onAirName }
         val now = NowPlaying.parse(title, stationName, rawBlock)
         val atMs = SystemClock.elapsedRealtime()
         val result = when (source) {

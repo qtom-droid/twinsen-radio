@@ -296,7 +296,7 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         if (spec.secondary.overlaps(spec.primary)) return first
         val secondText = lineText(spec.secondary, station, now, info, title, artist, onAir, target)
         // The budget is the dashboard's; the phone's screen has room for it all.
-        val second = if (target == Target.CAR) shortenSecond(spec.secondary, secondText) else secondText
+        val second = if (target == Target.CAR) shortenSecond(spec.secondary, secondText, station) else secondText
         // The programme with its presenters takes the joiner being tried in the
         // car - see [HostsJoin]. Every other pair keeps the dot, and so does
         // the phone, which wraps on its own.
@@ -323,7 +323,7 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
      * widths at the same length. The budget below is therefore a judgement, not
      * a measurement - see FINDINGS.md, section 7.
      */
-    private fun shortenSecond(content: LineContent, text: String): String {
+    private fun shortenSecond(content: LineContent, text: String, station: Station): String {
         if (text.length <= SECOND_BUDGET) return text
         // The programme guide is never cut by us (user's call, 31.10.2026): a
         // clipped list of presenters named one of two, and passed for the whole
@@ -333,6 +333,11 @@ class MetadataFactory(private val context: Context, private val prefs: Prefs) {
         // A station has a shorter form that is still its name; everything else
         // can only be cut, and is cut on a word so the remnant stays readable.
         if (content == LineContent.STATION) {
+            // A name the user typed is the shortening already, chosen by the one
+            // who reads the dashboard - ours would only undo it ("Smooth FM
+            // Melbourne" cut back to "Smooth FM"). Like the guide, it goes as
+            // typed and only the head unit may cut it.
+            if (station.renamed) return text
             val short = StationNames.shortest(text)
             if (short.length <= SECOND_BUDGET) return short
             return clip(short)

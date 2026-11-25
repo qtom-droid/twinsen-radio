@@ -129,8 +129,9 @@
                     <View style="@style/SectionDivider" />
 
                     <!--
-                        Nazwa wlasna dotyczy tylko stacji z katalogu - wbudowane
-                        maja nazwy pisane recznie i krotkie. Cala trojka znika
+                        Nazwa wlasna - dla kazdej stacji z listy, takze wbudowanej.
+                        Znika tylko przy wyniku wyszukiwania, ktorego jeszcze nie
+                        dodano: nie byloby gdzie jej zapisac. Cala trojka znika
                         razem, stad osobne identyfikatory.
                     -->
                     <com.google.android.material.textfield.TextInputLayout

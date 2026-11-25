@@ -46,8 +46,13 @@
     <string name="info_streams">Strumień</string>
     <string name="info_streams_note">Domyślnie gra wariant o najwyższej jakości. Wybór jest zapamiętywany dla tej stacji.</string>
     <string name="info_own_name">Nazwa własna</string>
-    <string name="info_own_name_note">Puste pole przywraca nazwę z katalogu, skróconą automatycznie. Nazwę widać na liście, w Android Auto i na desce rozdzielczej.</string>
+    <string name="info_own_name_note">Puste pole przywraca oryginalną nazwę (z katalogu — skróconą automatycznie). Wpisaną nazwę widać dokładnie tak na liście, w Android Auto i na desce rozdzielczej. Zmienisz ją też, przytrzymując stację na liście.</string>
     <string name="info_catalog_name">W katalogu: %1$s</string>
+    <string name="info_original_name">Oryginalna nazwa: %1$s</string>
+    <string name="rename_title">Nazwa stacji</string>
+    <string name="rename_note">Tak stacja będzie się nazywać na liście, w Android Auto i na desce rozdzielczej. Puste pole przywraca oryginalną nazwę.</string>
+    <string name="rename_save">Zapisz</string>
+    <string name="rename_restore">Przywróć oryginalną</string>
     <string name="info_custom_stream">Własny adres strumienia</string>
     <string name="info_custom_stream_note">Wpisany tutaj adres ma pierwszeństwo przed powyższymi — działa też dla stacji wbudowanych. Puste pole przywraca wybór z listy.</string>
     <string name="info_change_logo">Zmień logo stacji…</string>

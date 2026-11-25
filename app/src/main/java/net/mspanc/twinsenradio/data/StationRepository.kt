@@ -76,7 +76,18 @@ class StationRepository private constructor(private val appContext: Context) {
         // everywhere at once: in the phone list, in search, and in the car's browsing tree.
         val hidden = prefs.hidden
         val visible = if (hidden.isEmpty()) full else full.filterNot { it.id in hidden }
-        return sorted(visible.map(::resolve)).also { if (gen == generation) memo = it }
+        val names = prefs.ownNames
+        return sorted(visible.map { resolve(named(it, names)) }).also { if (gen == generation) memo = it }
+    }
+
+    /**
+     * Puts the user's own name on a built-in or M3U station. Catalog stations
+     * arrive from [Prefs.discovered] already named, so they pass through.
+     */
+    private fun named(station: Station, names: Map<String, String>): Station {
+        if (station.source == Station.Source.DISCOVERED) return station
+        val own = names[station.id] ?: return station
+        return station.copy(name = own, catalogName = station.name, renamed = true)
     }
 
     /**
@@ -97,7 +108,8 @@ class StationRepository private constructor(private val appContext: Context) {
     /** Full list including hidden stations - needed only for restoring them. */
     fun allIncludingHidden(): List<Station> {
         if (cache.isEmpty()) cache = builtIn
-        return (cache + prefs.discovered).map(::resolve)
+        val names = prefs.ownNames
+        return (cache + prefs.discovered).map { resolve(named(it, names)) }
     }
 
     fun byId(id: String): Station? = all().firstOrNull { it.id == id }
@@ -135,7 +147,12 @@ class StationRepository private constructor(private val appContext: Context) {
     fun search(query: String): List<Station> {
         val q = fold(query)
         if (q.isBlank()) return all()
-        return all().filter { fold(it.name).contains(q) || fold(it.genre).contains(q) }
+        // The original name too: a station renamed "Moje" is still asked for
+        // as "RMF" by anyone who remembers what it is.
+        return all().filter {
+            fold(it.name).contains(q) || fold(it.genre).contains(q) ||
+                it.catalogName?.let { original -> fold(original).contains(q) } == true
+        }
     }
 
     /** Fetches the user's M3U lists. Safe to call multiple times. */

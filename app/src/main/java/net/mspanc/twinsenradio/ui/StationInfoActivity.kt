@@ -38,6 +38,13 @@ class StationInfoActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private var station: Station = Station("", "", "", "")
 
+    /**
+     * Whether the station is one of ours - on the list or hidden from it - as
+     * opposed to a search result not added yet. Only ours can be renamed: a
+     * name typed for a result would have nowhere to be kept.
+     */
+    private var known = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         b = ActivityStationInfoBinding.inflate(layoutInflater)
@@ -74,7 +81,10 @@ class StationInfoActivity : AppCompatActivity() {
         // only carries what's needed to display an entry that isn't added yet.
         StationRepository.get(this).allIncludingHidden()
             .firstOrNull { it.id == station.id }
-            ?.let { station = it }
+            ?.let {
+                station = it
+                known = true
+            }
 
         b.name.text = station.name
         // The catalog packs tags without spaces ("acid,acid jazz,dance") - we split
@@ -344,7 +354,7 @@ class StationInfoActivity : AppCompatActivity() {
      * back if the rule guessed wrong.
      */
     private fun renderOwnName() {
-        val editable = station.source == Station.Source.DISCOVERED && station.id.isNotBlank()
+        val editable = known && station.id.isNotBlank()
         val visibility = if (editable) android.view.View.VISIBLE else android.view.View.GONE
         b.ownNameBox.visibility = visibility
         b.ownNameNote.visibility = visibility
@@ -358,7 +368,11 @@ class StationInfoActivity : AppCompatActivity() {
         b.catalogName.visibility = if (catalog == null) {
             android.view.View.GONE
         } else {
-            b.catalogName.text = getString(R.string.info_catalog_name, catalog)
+            b.catalogName.text = getString(
+                if (station.source == Station.Source.DISCOVERED) R.string.info_catalog_name
+                else R.string.info_original_name,
+                catalog
+            )
             android.view.View.VISIBLE
         }
     }
@@ -370,11 +384,16 @@ class StationInfoActivity : AppCompatActivity() {
     }
 
     private fun saveOwnName() {
-        if (station.source != Station.Source.DISCOVERED || station.id.isBlank()) return
+        if (!known || station.id.isBlank()) return
         val typed = b.ownName.text?.toString()?.trim().orEmpty()
         val current = if (station.renamed) station.name else ""
         if (typed == current) return
-        prefs.renameDiscovered(station.id, typed)
+        prefs.renameStation(station, typed)
+        // onPause comes again after the logo picker - against the station as it
+        // was, the same name would read as a change every time.
+        StationRepository.get(this).allIncludingHidden()
+            .firstOrNull { it.id == station.id }
+            ?.let { station = it }
     }
 
     private fun saveCustomStream() {

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Okno zmiany nazwy stacji, otwierane przytrzymaniem wiersza na liscie.
+    Pod polem oryginalna nazwa - bez niej nie da sie odroznic skrotu, ktory
+    zrobila aplikacja, od nazwy wpisanej recznie.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="8dp">
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/nameBox"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/info_own_name">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone"
+            android:inputType="textCapWords"
+            android:maxLines="1" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/original"
+        style="@style/SettingNote"
+        android:textIsSelectable="true"
+        android:visibility="gone" />
+
+    <TextView
+        style="@style/SettingNote"
+        android:text="@string/rename_note" />
+</LinearLayout>

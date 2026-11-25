@@ -3,7 +3,9 @@ package net.mspanc.twinsenradio.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -491,7 +493,7 @@ class Prefs(context: Context) {
      * [name] - hands it back to [StationNames]. The catalog's own wording is
      * never overwritten, so this is always reversible.
      */
-    fun renameDiscovered(stationId: String, name: String) {
+    private fun renameDiscovered(stationId: String, name: String) {
         val wanted = name.trim()
         saveDiscovered(
             discovered.map { s ->
@@ -507,6 +509,47 @@ class Prefs(context: Context) {
                 }
             }
         )
+    }
+
+    /**
+     * Names the user gave to stations that are not from the catalog - built-in
+     * ones and those from M3U lists. A catalog station keeps its own name inside
+     * its record (see [saveDiscovered]), next to the catalog's wording; these
+     * have no record of ours to keep it in, so they get a map by id.
+     *
+     * An M3U station's id is its position in the list, so a name follows the
+     * position - the same as a chosen stream or a custom address does.
+     */
+    val ownNames: Map<String, String>
+        get() = runCatching {
+            val o = JSONObject(sp.getString(KEY_OWN_NAMES, null) ?: return emptyMap())
+            o.keys().asSequence()
+                .associateWith { o.optString(it) }
+                .filterValues { it.isNotBlank() }
+        }.getOrElse { emptyMap() }
+
+    /**
+     * Renames any station, or with a blank [name] gives it back the name its
+     * source gave it. The original is never overwritten, so this is always
+     * reversible.
+     *
+     * Announced on [renamedFlow] afterwards: the car must hear about it, and the
+     * name is in more places than the list of catalog stations covers - the
+     * favourites, the recent ones, and the line on the dashboard right now.
+     */
+    fun renameStation(station: Station, name: String) {
+        val wanted = name.trim()
+        if (station.source == Station.Source.DISCOVERED) {
+            renameDiscovered(station.id, wanted)
+        } else {
+            val original = station.onAirName
+            val names = ownNames.toMutableMap()
+            // Typing the original back is the same as clearing the field - it
+            // shouldn't leave a "renamed" station that looks untouched.
+            if (wanted.isEmpty() || wanted == original) names.remove(station.id) else names[station.id] = wanted
+            sp.edit { putString(KEY_OWN_NAMES, JSONObject(names as Map<*, *>).toString()) }
+        }
+        _renamed.tryEmit(station.id)
     }
 
     private fun readDiscovered(): List<Station> = runCatching {
@@ -710,6 +753,14 @@ class Prefs(context: Context) {
         private var discoveredSeeded = false
         private val DISCOVERED_LOCK = Any()
 
+        /**
+         * A station's name changed - its id. Events rather than state: nobody
+         * needs the last rename, only to know one happened, and a StateFlow
+         * would replay it to every new collector.
+         */
+        private val _renamed = MutableSharedFlow<String>(extraBufferCapacity = 8)
+        val renamedFlow: SharedFlow<String> = _renamed
+
         /** Hidden built-in stations - observable just like favourites. */
         private val _hidden = MutableStateFlow<Set<String>>(emptySet())
         val hiddenFlow: StateFlow<Set<String>> = _hidden
@@ -794,6 +845,7 @@ class Prefs(context: Context) {
         const val KEY_RECENT = "recent"
         const val KEY_DISCOVERED = "discovered_stations"
         const val KEY_HIDDEN = "hidden_stations"
+        const val KEY_OWN_NAMES = "own_station_names"
         const val KEY_SORT_STATIONS = "sort_stations"
         const val KEY_SORT_DISCOVER = "sort_discover"
 

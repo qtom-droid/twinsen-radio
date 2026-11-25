@@ -21,7 +21,9 @@ class StationAdapter(
     private val onClick: (Station) -> Unit,
     private val onAction: (Station) -> Unit,
     /** Tap on the logo itself; null = the logo behaves like the rest of the row. */
-    private val onLogoClick: ((Station) -> Unit)? = null
+    private val onLogoClick: ((Station) -> Unit)? = null,
+    /** Long press on the row; null = none. */
+    private val onLongClick: ((Station) -> Unit)? = null
 ) : ListAdapter<Station, StationAdapter.VH>(DIFF) {
 
     inner class VH(val b: ItemStationBinding) : RecyclerView.ViewHolder(b.root)
@@ -37,6 +39,12 @@ class StationAdapter(
             loadLogo(station, logo)
             fav.setImageResource(actionIconFor(station))
             root.setOnClickListener { onClick(station) }
+            if (onLongClick != null) {
+                root.setOnLongClickListener {
+                    onLongClick.invoke(station)
+                    true
+                }
+            }
             if (onLogoClick != null) {
                 logo.isClickable = true
                 logo.setOnClickListener { onLogoClick.invoke(station) }
