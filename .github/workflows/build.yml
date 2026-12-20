@@ -1,0 +1,30 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz kod
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Javę 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Nadaj uprawnienia i zbuduj APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Udostępnij plik APK do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: twinsen-radio-apk
+          path: app/build/outputs/apk/debug/*.apk
